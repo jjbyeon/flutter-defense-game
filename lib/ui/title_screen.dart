@@ -38,17 +38,44 @@ class TitleScreen extends StatelessWidget {
   }
 }
 
-/// 전투 화면 자리. Flame 보드 위에 Flutter 오버레이를 얹는 구조.
-class BattleScreen extends StatelessWidget {
+/// 전투 화면: Flame 보드 위에 Flutter 오버레이(상단 정보)를 얹는다.
+class BattleScreen extends StatefulWidget {
   const BattleScreen({super.key, required this.mode});
 
   final RollMode mode;
 
   @override
+  State<BattleScreen> createState() => _BattleScreenState();
+}
+
+class _BattleScreenState extends State<BattleScreen> {
+  final game = BoardGame();
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('굴림 모드: ${mode.label}')),
-      body: GameWidget(game: BoardGame()),
+      appBar: AppBar(title: Text('굴림 모드: ${widget.mode.label}')),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                ValueListenableBuilder(
+                  valueListenable: game.wave,
+                  builder: (_, w, _) => Text('웨이브 $w'),
+                ),
+                ValueListenableBuilder(
+                  valueListenable: game.fieldCount,
+                  builder: (_, n, _) => Text('필드 몬스터 $n'),
+                ),
+              ],
+            ),
+          ),
+          Expanded(child: GameWidget(game: game)),
+        ],
+      ),
     );
   }
 }
