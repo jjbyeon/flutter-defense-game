@@ -1,38 +1,58 @@
 import 'dart:math';
 
 import 'package:flame/components.dart';
+import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/battle.dart';
 import '../logic/board.dart';
-import '../logic/field.dart';
+import '../logic/game_state.dart';
+import '../logic/merge.dart';
 import '../logic/monster.dart';
+import '../logic/tier.dart';
+import '../logic/tower.dart';
+import '../ui/palette.dart';
 
 /// 전투 화면 Flame 게임.
 ///
-/// 규칙과 상태는 logic 계층의 [Field] 가 갖고, 여기서는 매 프레임 [Field.update] 를
+/// 규칙과 상태는 logic 계층의 [GameState] 가 갖고, 여기서는 매 프레임 [GameState.update] 를
 /// 부르고 그 상태를 그리기만 한다 (Controller → Service 호출과 같은 관계).
 class BoardGame extends FlameGame {
-  BoardGame({Field? field}) : field = field ?? Field();
+  BoardGame(this.state);
 
-  final Field field;
+  final GameState state;
 
-  /// 오버레이(Flutter 위젯)가 구독하는 값.
+  // ---- Flutter 오버레이가 구독하는 값 ----
   final ValueNotifier<int> fieldCount = ValueNotifier(0);
   final ValueNotifier<int> wave = ValueNotifier(0);
+  final ValueNotifier<int> gold = ValueNotifier(0);
+  final ValueNotifier<int> nextWaveSeconds = ValueNotifier(0);
 
-  /// 임시 데모 웨이브: 20초마다 20마리를 0.5초 간격으로. 5단계에서 라운드 규칙으로 교체.
-  static const double demoWaveSeconds = 20;
-  static const int demoWaveCount = 20;
+  /// 탭으로 선택한 타워 칸 (정보 팝업).
+  final ValueNotifier<Cell?> selected = ValueNotifier(null);
 
-  BoardLayout get layout => field.layout;
+  /// 드래그 중 안내 문구 ("합성: 궁수 또는 마법사 (특별함)" 등).
+  final ValueNotifier<String?> dragHint = ValueNotifier(null);
 
-  /// 화면 크기에 맞춘 타일 한 칸 크기(픽셀)와 보드 왼쪽 위 위치.
+  /// 보드가 바뀔 때마다 증가. 팝업이 내용을 다시 그릴 때 쓴다.
+  final ValueNotifier<int> revision = ValueNotifier(0);
+
+  BoardLayout get layout => state.layout;
+
+  /// 화면 크기에 맞춘 타일 한 칸 크기(픽셀)와 보드 왼쪽 위 위치, 판매 구역.
   double tileSize = 0;
   Vector2 boardOrigin = Vector2.zero();
+  Rect sellZone = Rect.zero;
 
-  SpawnTimer? _spawner;
-  double _waveElapsed = demoWaveSeconds; // 시작하자마자 첫 웨이브
+  /// 드래그 중인 타워의 원래 칸과 지금 손가락 아래 칸.
+  Cell? dragFrom;
+  Cell? dragOver;
+  bool dragOverSell = false;
+  Set<Cell> mergeHighlights = {};
+
+  final Map<int, TowerComponent> _towerViews = {};
+  final Set<int> _monsterViews = {};
 
   @override
   Color backgroundColor() => const Color(0xFF1B1F24);
@@ -44,15 +64,21 @@ class BoardGame extends FlameGame {
         add(TileComponent((x: x, y: y)));
       }
     }
+    add(SellZoneComponent());
   }
 
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
-    tileSize = min(size.x, size.y) / layout.gridSize;
-    boardOrigin = Vector2(
-      (size.x - tileSize * layout.gridSize) / 2,
-      (size.y - tileSize * layout.gridSize) / 2,
+    const sellRows = 1.1; // 보드 아래 판매 구역 높이 (타일 배수)
+    tileSize = min(size.x / layout.gridSize, size.y / (layout.gridSize + sellRows + 0.3));
+    final boardPx = tileSize * layout.gridSize;
+    boardOrigin = Vector2((size.x - boardPx) / 2, 0);
+    sellZone = Rect.fromLTWH(
+      boardOrigin.x,
+      boardPx + tileSize * 0.3,
+      boardPx,
+      tileSize * sellRows,
     );
   }
 
@@ -60,34 +86,165 @@ class BoardGame extends FlameGame {
   Vector2 toScreen(Point<double> tilePos) =>
       boardOrigin + Vector2(tilePos.x * tileSize, tilePos.y * tileSize);
 
+  Vector2 cellCenter(Cell c) => toScreen(Battle.cellCenter(c));
+
+  /// 화면 좌표 → 칸. 보드 밖이면 null.
+  Cell? cellAt(Vector2 p) {
+    final local = (p - boardOrigin) / tileSize;
+    final c = (x: local.x.floor(), y: local.y.floor());
+    return layout.isInside(c) ? c : null;
+  }
+
+  // ---- 조작 (Flutter 버튼에서 호출) ----
+
+  SummonResult summon() {
+    final r = state.summon();
+    _changed();
+    return r;
+  }
+
+  bool upgradeSummonLevel() {
+    final ok = state.upgradeSummonLevel();
+    _changed();
+    return ok;
+  }
+
+  void sellSelected() {
+    final c = selected.value;
+    if (c == null) return;
+    state.sell(c);
+    selected.value = null;
+    _changed();
+  }
+
+  void combineAt(Cell cell, int recipeIndex) {
+    final recipes = state.recipesFor(cell);
+    if (recipeIndex >= recipes.length) return;
+    state.combine(recipes[recipeIndex], cell);
+    _changed();
+  }
+
+  void _changed() {
+    gold.value = state.gold;
+    revision.value++;
+  }
+
+  // ---- 드래그 (TowerComponent 에서 호출) ----
+
+  void onTowerDragStart(Cell from) {
+    dragFrom = from;
+    selected.value = null;
+    mergeHighlights = state.mergeableWith(from).toSet();
+  }
+
+  void onTowerDragMove(Vector2 canvasPos) {
+    final from = dragFrom;
+    if (from == null) return;
+    dragOverSell = sellZone.contains(canvasPos.toOffset());
+    dragOver = dragOverSell ? null : cellAt(canvasPos);
+    dragHint.value = _hintFor(from);
+  }
+
+  void onTowerDragEnd() {
+    final from = dragFrom;
+    if (from != null) {
+      if (dragOverSell) {
+        state.sell(from);
+      } else if (dragOver != null) {
+        state.drop(from, dragOver!);
+      }
+    }
+    dragFrom = null;
+    dragOver = null;
+    dragOverSell = false;
+    mergeHighlights = {};
+    dragHint.value = null;
+    _changed();
+  }
+
+  String? _hintFor(Cell from) {
+    final moving = state.board[from];
+    if (moving == null) return null;
+    if (dragOverSell) {
+      return '판매 +${(moving.purchaseCost * 0.8).floor()}G';
+    }
+    final to = dragOver;
+    if (to == null) return '보드 밖: 취소';
+    return switch (state.previewDrop(from, to)) {
+      DropAction.move => '이동',
+      DropAction.swap => '자리 바꿈',
+      DropAction.none => null,
+      DropAction.merge => () {
+          final target = state.board[to]!;
+          final names = MergeRules.possibleResults(moving, target)
+              .map((id) => state.data.tower(id).name)
+              .join(' 또는 ');
+          return '합성: $names (${moving.tier.mergeResult!.label})';
+        }(),
+    };
+  }
+
+  // ---- 프레임 ----
+
   @override
   void update(double dt) {
-    _waveElapsed += dt;
-    if (_waveElapsed >= demoWaveSeconds) {
-      _waveElapsed = 0;
-      wave.value++;
-      _spawner = SpawnTimer(count: demoWaveCount, interval: 0.5);
+    final events = state.update(dt);
+    for (final e in events) {
+      add(AttackEffect(e));
     }
-    final toSpawn = _spawner?.tick(dt) ?? 0;
-    for (var i = 0; i < toSpawn; i++) {
-      // 데모: 5마리마다 빠른 몹을 섞어 속도 차이를 보여준다.
-      final kind = _spawner!.spawned % 5 == 0 ? MonsterKind.fast : MonsterKind.normal;
-      add(MonsterComponent(field.spawn(kind: kind)));
-    }
+    _syncMonsters();
+    _syncTowers();
 
-    field.update(dt);
-    fieldCount.value = field.fieldCount;
+    fieldCount.value = state.field.fieldCount;
+    wave.value = state.round;
+    gold.value = state.gold;
+    nextWaveSeconds.value = state.secondsToNextWave.ceil();
     super.update(dt);
+  }
+
+  void _syncMonsters() {
+    for (final m in state.field.monsters) {
+      if (_monsterViews.add(m.id)) add(MonsterComponent(m));
+    }
+    _monsterViews.retainWhere((id) => state.field.monsters.any((m) => m.id == id));
+  }
+
+  void _syncTowers() {
+    final alive = <int>{};
+    state.board.forEach((cell, tower) {
+      alive.add(tower.id);
+      final view = _towerViews[tower.id];
+      if (view == null) {
+        final v = TowerComponent(tower, cell);
+        _towerViews[tower.id] = v;
+        add(v);
+      } else {
+        view.cell = cell;
+      }
+    });
+    _towerViews.removeWhere((id, view) {
+      if (alive.contains(id)) return false;
+      view.removeFromParent();
+      return true;
+    });
+    if (selected.value != null && !state.board.containsKey(selected.value)) {
+      selected.value = null;
+    }
   }
 }
 
-/// 보드 타일 하나. 길은 갈색, 건설 구역은 초록.
+/// 보드 타일 하나. 길은 갈색, 건설 구역은 초록. 드래그 중에는 합성 가능 칸을 빛낸다.
 class TileComponent extends PositionComponent with HasGameReference<BoardGame> {
   TileComponent(this.cell);
 
   final Cell cell;
   static final _pathPaint = Paint()..color = const Color(0xFF6D5A3F);
   static final _buildPaint = Paint()..color = const Color(0xFF2F4A3A);
+  static final _mergeGlow = Paint()..color = const Color(0x88FFE082);
+  static final _hover = Paint()
+    ..color = const Color(0xFFFFFFFF)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 3;
 
   @override
   void update(double dt) {
@@ -100,6 +257,129 @@ class TileComponent extends PositionComponent with HasGameReference<BoardGame> {
   void render(Canvas canvas) {
     final rect = Rect.fromLTWH(1, 1, size.x - 2, size.y - 2);
     canvas.drawRect(rect, game.layout.isPath(cell) ? _pathPaint : _buildPaint);
+    if (game.mergeHighlights.contains(cell)) canvas.drawRect(rect, _mergeGlow);
+    if (game.dragOver == cell && game.layout.isBuildable(cell)) {
+      canvas.drawRect(rect.deflate(2), _hover);
+    }
+  }
+}
+
+/// 보드 아래 판매 구역. 타워를 여기로 끌어다 놓으면 판매.
+class SellZoneComponent extends PositionComponent with HasGameReference<BoardGame> {
+  SellZoneComponent() : super(priority: 1);
+
+  static final _idle = Paint()..color = const Color(0xFF3A2A2A);
+  static final _active = Paint()..color = const Color(0xFF8E3B3B);
+  static final _text = TextPaint(
+    style: const TextStyle(color: Color(0xFFE0C0C0), fontSize: 16),
+  );
+
+  @override
+  void render(Canvas canvas) {
+    final z = game.sellZone;
+    if (game.dragFrom == null) return; // 드래그할 때만 보인다
+    final paint = game.dragOverSell ? _active : _idle;
+    canvas.drawRRect(RRect.fromRectAndRadius(z, const Radius.circular(10)), paint);
+    _text.render(canvas, '여기에 놓으면 판매 (80% 환급)', Vector2(z.center.dx, z.center.dy),
+        anchor: Anchor.center);
+  }
+}
+
+/// 타워 표시와 조작: 탭하면 정보 팝업, 끌면 이동/합성/자리 바꿈/판매.
+class TowerComponent extends PositionComponent
+    with HasGameReference<BoardGame>, TapCallbacks, DragCallbacks {
+  TowerComponent(this.tower, this.cell) : super(anchor: Anchor.center, priority: 20);
+
+  final Tower tower;
+  Cell cell;
+  bool _dragging = false;
+
+  late final _fill = Paint()..color = tierColor(tower.tier);
+  late final _border = Paint()
+    ..color = qualityColor(tower.roll.grade(game.state.mode))
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 3;
+  static final _manaBg = Paint()..color = const Color(0x66000000);
+  static final _mana = Paint()..color = const Color(0xFF64B5F6);
+  static final _badge = Paint()..color = const Color(0xFFFFC107);
+  static final _selected = Paint()
+    ..color = const Color(0xFFFFFFFF)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2;
+
+  TextPaint _label(double fontSize) => TextPaint(
+        style: TextStyle(
+          color: tower.tier == Tier.common ? Colors.black : Colors.white,
+          fontSize: fontSize,
+          fontWeight: FontWeight.bold,
+        ),
+      );
+
+  @override
+  void update(double dt) {
+    size = Vector2.all(game.tileSize * 0.78);
+    if (!_dragging) position = game.cellCenter(cell);
+  }
+
+  @override
+  void render(Canvas canvas) {
+    final r = RRect.fromRectAndRadius(size.toRect(), Radius.circular(size.x * 0.18));
+    canvas.drawRRect(r, _fill);
+    canvas.drawRRect(r, _border);
+    _label(size.x * 0.42).render(canvas, tower.def.name.characters.first,
+        Vector2(size.x / 2, size.y * 0.45), anchor: Anchor.center);
+
+    // 마나 바
+    if (tower.skill != null) {
+      final st = game.state.battle.stateOf(tower);
+      final ratio = st.mana.current / st.mana.maxMana;
+      final bar = Rect.fromLTWH(size.x * 0.12, size.y * 0.8, size.x * 0.76, size.y * 0.08);
+      canvas.drawRect(bar, _manaBg);
+      canvas.drawRect(
+          Rect.fromLTWH(bar.left, bar.top, bar.width * ratio, bar.height), _mana);
+    }
+    // 조합 가능 표시: 탭하면 팝업에 조합 버튼이 뜬다
+    if (!_dragging && game.state.recipesFor(cell).isNotEmpty) {
+      canvas.drawCircle(Offset(size.x * 0.9, size.y * 0.1), size.x * 0.14, _badge);
+    }
+    if (game.selected.value == cell) {
+      canvas.drawRRect(r.inflate(4), _selected);
+    }
+  }
+
+  @override
+  void onTapUp(TapUpEvent event) {
+    game.selected.value = game.selected.value == cell ? null : cell;
+  }
+
+  @override
+  void onDragStart(DragStartEvent event) {
+    super.onDragStart(event);
+    _dragging = true;
+    priority = 100;
+    game.onTowerDragStart(cell);
+  }
+
+  @override
+  void onDragUpdate(DragUpdateEvent event) {
+    position = event.canvasEndPosition;
+    game.onTowerDragMove(event.canvasEndPosition);
+  }
+
+  @override
+  void onDragEnd(DragEndEvent event) {
+    super.onDragEnd(event);
+    _dragging = false;
+    priority = 20;
+    game.onTowerDragEnd();
+  }
+
+  @override
+  void onDragCancel(DragCancelEvent event) {
+    super.onDragCancel(event);
+    _dragging = false;
+    priority = 20;
+    game.onTowerDragEnd();
   }
 }
 
@@ -110,6 +390,12 @@ class MonsterComponent extends PositionComponent with HasGameReference<BoardGame
   final Monster monster;
   static final _normal = Paint()..color = const Color(0xFFE05555);
   static final _fast = Paint()..color = const Color(0xFFF2B33D);
+  static final _slowRing = Paint()
+    ..color = const Color(0xFF81D4FA)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2;
+  static final _hpBg = Paint()..color = const Color(0xAA000000);
+  static final _hp = Paint()..color = const Color(0xFF66BB6A);
 
   @override
   void update(double dt) {
@@ -118,15 +404,49 @@ class MonsterComponent extends PositionComponent with HasGameReference<BoardGame
       return;
     }
     position = game.toScreen(game.layout.positionAt(monster.distance));
-    size = Vector2.all(game.tileSize * 0.45);
+    size = Vector2.all(game.tileSize * 0.4);
   }
 
   @override
   void render(Canvas canvas) {
-    canvas.drawCircle(
-      Offset(size.x / 2, size.y / 2),
-      size.x / 2,
-      monster.kind == MonsterKind.fast ? _fast : _normal,
+    final c = Offset(size.x / 2, size.y / 2);
+    canvas.drawCircle(c, size.x / 2, monster.kind == MonsterKind.fast ? _fast : _normal);
+    if (monster.slow > 0) canvas.drawCircle(c, size.x / 2 + 2, _slowRing);
+    final w = size.x * 1.1;
+    final bar = Rect.fromLTWH((size.x - w) / 2, -6, w, 4);
+    canvas.drawRect(bar, _hpBg);
+    canvas.drawRect(
+      Rect.fromLTWH(bar.left, bar.top, w * (monster.hp / monster.maxHp).clamp(0, 1), 4),
+      _hp,
     );
+  }
+}
+
+/// 공격 연출: 타워에서 대상까지 짧게 선을 긋는다. 스킬은 굵고 노랗게.
+class AttackEffect extends Component with HasGameReference<BoardGame> {
+  AttackEffect(this.event) : super(priority: 30);
+
+  final AttackEvent event;
+  double _life = 0.08;
+
+  late final _paint = Paint()
+    ..color = event.isSkill ? const Color(0xFFFFEB3B) : const Color(0xCCFFFFFF)
+    ..strokeWidth = event.isSkill ? 4 : 1.5;
+  static final _splash = Paint()..color = const Color(0x55FFAB40);
+
+  @override
+  void update(double dt) {
+    _life -= dt;
+    if (_life <= 0) removeFromParent();
+  }
+
+  @override
+  void render(Canvas canvas) {
+    final from = game.cellCenter(event.from).toOffset();
+    final to = game.toScreen(event.to).toOffset();
+    canvas.drawLine(from, to, _paint);
+    if (event.isArea) {
+      canvas.drawCircle(to, game.tileSize * Battle.splashRadius, _splash);
+    }
   }
 }
