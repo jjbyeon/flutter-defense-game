@@ -1,4 +1,6 @@
 import 'combat.dart';
+import 'status_effects.dart';
+import 'utility.dart';
 
 /// 몬스터 종류. 수치는 기획서 초안 (HP 배율은 이후 시뮬레이션으로 맞춘다).
 enum MonsterKind {
@@ -58,19 +60,33 @@ class Monster {
   /// 입구에서부터 이동한 거리 (타일 단위, 바퀴 수 누적).
   double distance = 0;
 
-  /// 현재 걸린 둔화 비율 (0.0~). 가장 강한 값 하나만 들어온다.
-  double slow = 0;
+  /// 걸린 유틸 효과 (둔화, 방깎, 기절).
+  final StatusEffects effects = StatusEffects();
 
   bool get isAlive => hp > 0;
+  bool get isBoss => kind == MonsterKind.boss;
 
-  /// 둔화를 반영한 현재 이동 속도.
-  double get currentSpeed =>
-      baseSpeed * kind.speedFactor * (1 - slow.clamp(0.0, 0.95));
+  /// 현재 둔화 비율. 가장 강한 둔화 하나만 적용된다.
+  double get slow => effects.strength(UtilityKind.slow);
 
-  /// [dt] 초 동안 길을 따라 이동.
+  /// 테스트·디버그용: 둔화를 직접 건다.
+  set slow(double value) => effects.apply(UtilityKind.slow, value, duration: 1e9);
+
+  bool get isStunned => effects.has(UtilityKind.stun);
+
+  /// 방깎을 반영한 현재 방어력.
+  double get currentArmor => armor * (1 - effects.strength(UtilityKind.armorBreak));
+
+  /// 둔화·기절을 반영한 현재 이동 속도.
+  double get currentSpeed => isStunned
+      ? 0
+      : baseSpeed * kind.speedFactor * (1 - slow.clamp(0.0, 0.95));
+
+  /// [dt] 초 동안 길을 따라 이동하고 효과 시간을 줄인다.
   void advance(double dt) {
     if (!isAlive) return;
     distance += currentSpeed * dt;
+    effects.tick(dt);
   }
 
   /// 피해를 받고, 이 피해로 죽었으면 true.

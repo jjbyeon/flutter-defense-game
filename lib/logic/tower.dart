@@ -10,7 +10,7 @@ class Tower {
     required this.def,
     required this.tier,
     required this.roll,
-    required this.skillId,
+    this.skill,
     required this.purchaseCost,
   });
 
@@ -21,7 +21,9 @@ class Tower {
   final StatRoll roll;
 
   /// 붙은 스킬. 흔함은 null.
-  final String? skillId;
+  final SkillDef? skill;
+
+  String? get skillId => skill?.id;
 
   /// 구매 금액. 소환은 소환비, 합성·조합은 재료 구매 금액 합. 판매 환급의 기준.
   final int purchaseCost;

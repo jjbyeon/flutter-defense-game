@@ -2,31 +2,31 @@
   "_comment": "밸런스 데이터 초안. 수치는 기획서 초안 값이며 플레이 테스트 후 조정한다. 고유 타워(전설/히든/히어로)와 조합식은 기획서 예시만 넣었다.",
   "skills": [
     { "id": "archer_triple_shot", "name": "3발 연사", "coefficient": 2.5, "description": "발당 최종 공격력의 250%를 3발" },
-    { "id": "archer_pierce_arrow", "name": "관통 화살", "coefficient": 3.0, "description": "일직선 적 모두에게 피해" },
+    { "id": "archer_pierce_arrow", "name": "관통 화살", "coefficient": 3.0, "description": "일직선 적 모두에게 피해", "area": true },
     { "id": "archer_weak_point", "name": "약점 사격", "coefficient": 5.0, "description": "치명타 한 발" },
 
-    { "id": "mage_explosion", "name": "폭발", "coefficient": 2.5, "description": "대상 주변 범위 피해" },
-    { "id": "mage_meteor", "name": "유성", "coefficient": 4.0, "description": "넓은 범위에 큰 피해" },
-    { "id": "mage_fire_field", "name": "화염 장판", "coefficient": 0.8, "description": "3초 동안 초당 피해" },
+    { "id": "mage_explosion", "name": "폭발", "coefficient": 2.5, "description": "대상 주변 범위 피해", "area": true },
+    { "id": "mage_meteor", "name": "유성", "coefficient": 4.0, "description": "넓은 범위에 큰 피해", "area": true },
+    { "id": "mage_fire_field", "name": "화염 장판", "coefficient": 0.8, "description": "3초 동안 초당 피해", "area": true },
 
-    { "id": "ice_strong_slow", "name": "강한 둔화", "coefficient": 2.0, "description": "둔화 효과 2배" },
-    { "id": "ice_area_slow", "name": "범위 둔화", "coefficient": 1.0, "description": "범위 안 적 모두 둔화" },
-    { "id": "ice_freeze", "name": "빙결", "coefficient": 1.0, "description": "짧은 정지" },
+    { "id": "ice_strong_slow", "name": "강한 둔화", "coefficient": 2.0, "description": "둔화 효과 2배", "kind": "utility" },
+    { "id": "ice_area_slow", "name": "범위 둔화", "coefficient": 1.0, "description": "범위 안 적 모두 둔화", "kind": "utility", "area": true },
+    { "id": "ice_freeze", "name": "빙결", "coefficient": 1.0, "description": "짧은 정지", "kind": "utility" },
 
-    { "id": "breaker_strong_break", "name": "강한 방깎", "coefficient": 2.0, "description": "방깎 효과 2배" },
-    { "id": "breaker_area_break", "name": "범위 방깎", "coefficient": 1.0, "description": "범위 안 적 모두 방깎" },
-    { "id": "breaker_vulnerable", "name": "받는 피해 증가", "coefficient": 0.15, "description": "받는 피해 +15% × 공격력 비율" },
+    { "id": "breaker_strong_break", "name": "강한 방깎", "coefficient": 2.0, "description": "방깎 효과 2배", "kind": "utility" },
+    { "id": "breaker_area_break", "name": "범위 방깎", "coefficient": 1.0, "description": "범위 안 적 모두 방깎", "kind": "utility", "area": true },
+    { "id": "breaker_vulnerable", "name": "받는 피해 증가", "coefficient": 1.5, "description": "초안: 방깎 1.5배 (받는 피해 증가는 추후)", "kind": "utility" },
 
-    { "id": "lightning_chain", "name": "연쇄 번개", "coefficient": 2.0, "description": "최대 4명에게 튕김" },
-    { "id": "lightning_stun_bolt", "name": "낙뢰 기절", "coefficient": 3.0, "description": "피해와 기절" },
-    { "id": "lightning_overcharge", "name": "충전 폭발", "coefficient": 4.0, "description": "범위 폭발" },
+    { "id": "lightning_chain", "name": "연쇄 번개", "coefficient": 2.0, "description": "최대 4명에게 튕김", "area": true },
+    { "id": "lightning_stun_bolt", "name": "낙뢰 기절", "coefficient": 3.0, "description": "피해와 기절", "kind": "utility" },
+    { "id": "lightning_overcharge", "name": "충전 폭발", "coefficient": 4.0, "description": "범위 폭발", "area": true },
 
-    { "id": "cannon_percent_hp", "name": "체력 비례 피해", "coefficient": 0.03, "description": "최대 체력 3% × 공격력 비율" },
+    { "id": "cannon_percent_hp", "name": "체력 비례 피해", "coefficient": 4.0, "description": "초안: 큰 피해 (최대 체력 비례는 추후)" },
     { "id": "cannon_giant_shell", "name": "거대 포탄", "coefficient": 6.0, "description": "큰 단일 피해" },
     { "id": "cannon_boss_bonus", "name": "보스 추가 피해", "coefficient": 3.0, "description": "보스에게 추가 피해" },
 
     { "id": "unique_marksman", "name": "천공의 화살", "coefficient": 6.0, "description": "초안" },
-    { "id": "unique_ice_dragon", "name": "빙룡의 숨결", "coefficient": 3.0, "description": "초안: 범위 둔화 + 피해" },
+    { "id": "unique_ice_dragon", "name": "빙룡의 숨결", "coefficient": 3.0, "description": "초안: 범위 둔화 + 피해", "kind": "utility", "area": true },
     { "id": "unique_sword_saint", "name": "일섬", "coefficient": 10.0, "description": "초안: 히어로 고정 스킬" }
   ],
   "towers": [

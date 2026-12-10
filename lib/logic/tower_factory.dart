@@ -39,7 +39,7 @@ class TowerFactory {
       def: def,
       tier: tier,
       roll: hasOptions ? StatRoll.roll(mode, rng) : StatRoll.fixed,
-      skillId: skillId,
+      skill: skillId == null ? null : data.skill(skillId),
       purchaseCost: purchaseCost,
     );
   }

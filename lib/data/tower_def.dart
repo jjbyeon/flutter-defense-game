@@ -1,5 +1,6 @@
 import '../logic/combat.dart';
 import '../logic/tier.dart';
+import '../logic/utility.dart';
 
 /// 타워 역할.
 enum TowerRole { singleDps, areaDps, slow, armorBreak, areaStun, bossDps, special }
@@ -7,14 +8,27 @@ enum TowerRole { singleDps, areaDps, slow, armorBreak, areaStun, bossDps, specia
 /// 기본 공격 방식.
 enum AttackStyle { single, area }
 
+/// 스킬 종류. damage: 스킬 계수만큼 피해, utility: 평타 피해 + 유틸 효과를 계수배로.
+enum SkillKind { damage, utility }
+
 /// 스킬 정의. 피해·유틸은 모두 최종 공격력에 비례한다.
+///
+/// 지금은 모든 스킬을 이 두 가지 일반 규칙으로 처리한다. 3발 연사, 연쇄 번개처럼
+/// 스킬마다 다른 동작은 이후 단계에서 스킬 id 별로 붙인다.
 class SkillDef {
   const SkillDef({
     required this.id,
     required this.name,
     required this.coefficient,
     this.description = '',
+    this.kind = SkillKind.damage,
+    this.area = false,
   });
+
+  final SkillKind kind;
+
+  /// 범위 스킬이면 대상 주변 적 모두에게.
+  final bool area;
 
   final String id;
   final String name;
@@ -28,6 +42,8 @@ class SkillDef {
         name: json['name'] as String,
         coefficient: (json['coefficient'] as num).toDouble(),
         description: json['description'] as String? ?? '',
+        kind: SkillKind.values.byName(json['kind'] as String? ?? 'damage'),
+        area: json['area'] as bool? ?? false,
       );
 }
 
@@ -66,6 +82,14 @@ class TowerDef {
   final double? baseAttackOverride;
 
   double baseAttackFor(Tier tier) => baseAttackOverride ?? tier.baseAttack;
+
+  /// 이 타워가 평타·스킬로 거는 유틸. 없으면 null.
+  UtilityKind? get utility => switch (role) {
+        TowerRole.slow => UtilityKind.slow,
+        TowerRole.armorBreak => UtilityKind.armorBreak,
+        TowerRole.areaStun => UtilityKind.stun,
+        _ => null,
+      };
 
   factory TowerDef.fromJson(Map<String, dynamic> json) => TowerDef(
         id: json['id'] as String,

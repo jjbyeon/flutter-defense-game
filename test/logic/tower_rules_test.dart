@@ -203,7 +203,7 @@ void main() {
     test('궁수 공격 간격 0.8초 (굴림 100%)', () {
       final archer = data.tower('archer');
       final t = Tower(
-          id: 0, def: archer, tier: Tier.common, roll: StatRoll.fixed, skillId: null, purchaseCost: 20);
+          id: 0, def: archer, tier: Tier.common, roll: StatRoll.fixed, purchaseCost: 20);
       expect(t.attackInterval, closeTo(0.8, 1e-12));
     });
   });
