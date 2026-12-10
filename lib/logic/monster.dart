@@ -37,7 +37,11 @@ class Monster {
     required this.armorType,
     this.baseSpeed = defaultSpeed,
     this.fieldCountWeight = 1,
+    this.spawnRound = 1,
   }) : hp = maxHp;
+
+  /// 나온 라운드. 처치 골드는 이 라운드 기준.
+  final int spawnRound;
 
   /// 기본 이동 속도 (타일/초). 초안: 1바퀴(24칸)에 약 24초.
   static const double defaultSpeed = 1.0;

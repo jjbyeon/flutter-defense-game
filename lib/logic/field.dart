@@ -1,6 +1,7 @@
 import 'board.dart';
 import 'combat.dart';
 import 'monster.dart';
+import 'round_rules.dart';
 
 /// 필드 상태: 몬스터 스폰과 이동, 필드 몬스터 수 집계.
 ///
@@ -24,6 +25,8 @@ class Field {
     double maxHp = 100,
     double armor = 0,
     ArmorType armorType = ArmorType.light,
+    int? fieldWeight,
+    int round = 1,
   }) {
     final m = Monster(
       id: _nextId++,
@@ -31,11 +34,23 @@ class Field {
       maxHp: maxHp,
       armor: armor,
       armorType: armorType,
-      fieldCountWeight: kind == MonsterKind.boss ? Monster.bossFieldWeight : 1,
+      spawnRound: round,
+      fieldCountWeight:
+          fieldWeight ?? (kind == MonsterKind.boss ? Monster.bossFieldWeight : 1),
     );
     monsters.add(m);
     return m;
   }
+
+  /// 스폰 정보대로 내보낸다.
+  Monster spawnSpec(SpawnSpec s) => spawn(
+        kind: s.kind,
+        maxHp: s.maxHp,
+        armor: s.armor,
+        armorType: s.armorType,
+        fieldWeight: s.fieldWeight,
+        round: s.round,
+      );
 
   /// 모든 몬스터를 [dt] 초만큼 움직이고 죽은 몬스터를 치운다.
   void update(double dt) {

@@ -88,7 +88,6 @@ class Battle {
   ({List<AttackEvent> events, int gold}) update(
     double dt,
     Map<Cell, Tower> towers, {
-    required int round,
     double upgradeBonus = 0,
   }) {
     final events = <AttackEvent>[];
@@ -107,7 +106,9 @@ class Battle {
 
       final isSkill = tower.skillId != null && state.mana.onAttackTurn();
       final result = _attack(tower, target, isSkill, upgradeBonus);
-      gold += result.kills * Economy.killGold(round);
+      for (final m in result.killed) {
+        gold += killReward(m);
+      }
       events.add(AttackEvent(
         towerId: tower.id,
         from: cell,
@@ -119,7 +120,12 @@ class Battle {
     return (events: events, gold: gold);
   }
 
-  ({int kills, bool area}) _attack(
+  /// 처치 보상: 일반 몹은 처치 골드, 보스는 보스 골드 (나온 라운드 기준).
+  static int killReward(Monster m) => m.isBoss
+      ? Economy.bossGold(m.spawnRound)
+      : Economy.killGold(m.spawnRound);
+
+  ({List<Monster> killed, bool area}) _attack(
     Tower tower,
     Monster target,
     bool isSkill,
@@ -133,7 +139,7 @@ class Battle {
     final utilityScale =
         skill != null && skill.kind == SkillKind.utility ? skill.coefficient : 1.0;
 
-    var kills = 0;
+    final killed = <Monster>[];
     for (final m in targets) {
       final type = typeMultiplier(tower.def.attackType, m.armorType);
       final dmg = skill != null && skill.kind == SkillKind.damage
@@ -145,9 +151,9 @@ class Battle {
             )
           : basicDamage(finalAttack: atk, enemyArmor: m.currentArmor, typeMultiplier: type);
       _applyUtility(tower, m, ratio * utilityScale);
-      if (m.takeDamage(dmg)) kills++;
+      if (m.takeDamage(dmg)) killed.add(m);
     }
-    return (kills: kills, area: area);
+    return (killed: killed, area: area);
   }
 
   SkillDef? _skill(Tower tower) => tower.skill;

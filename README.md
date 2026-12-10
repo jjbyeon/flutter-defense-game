@@ -28,7 +28,9 @@ iOS 빌드·시뮬레이터·실기기 설치는 나중에 Mac 에서 같은 저
 | `lib/data/` | 타워·스킬·조합식 정의 모델과 JSON 파싱 | DTO / Entity |
 | `lib/game/` | Flame 컴포넌트 (보드, 몬스터, 타워, 투사체) | - |
 | `lib/ui/` | Flutter 화면과 오버레이 | Controller + View |
-| `assets/data/towers.json` | 밸런스 데이터 (코드 수정 없이 수치 조정) | application.yml |
+| `assets/data/towers.json` | 타워·스킬·조합식 밸런스 데이터 | application.yml |
+| `assets/data/rounds.json` | 라운드·패배 규칙, 몹 HP 공식 계수 (최대 라운드 확장은 여기만) | application.yml |
+| `lib/storage/` | 최고 기록 저장 (shared_preferences) | Repository |
 | `test/` | 단위 테스트 (`flutter test`) | JUnit |
 
 `test/logic/purity_test.dart` 가 logic·data 계층에 Flutter·Flame import 가 들어오면 실패시킵니다.
@@ -39,5 +41,10 @@ iOS 빌드·시뮬레이터·실기기 설치는 나중에 Mac 에서 같은 저
 - [x] 2단계: logic 계층과 단위 테스트
 - [x] 3단계: Flame 보드와 몬스터 이동 (임시 데모 웨이브)
 - [x] 4단계: 타워 배치·공격, 드래그 이동/합성/판매, 조합 버튼, UI 오버레이
-- [ ] 5단계: 라운드, 보스, 카운트다운 패배, 조합식
+- [x] 5단계: 라운드, 보스, 카운트다운 패배, 결과 화면·최고 기록, HP 밸런스 시뮬레이션
 - [ ] 6~7단계 (Mac): iOS 빌드, 실기기 확인, TestFlight, 출시
+
+## 밸런스 조정
+
+몹 HP 는 `assets/data/rounds.json` 의 `baseHp`, `hpGrowth`, `bossHpMultiplier` 로 정합니다.
+값을 바꾸면 `flutter test test/logic/balance_test.dart` 로 "10·20라운드 목표 보드가 그 구간 몹을 95% 이상 잡는지"를 확인하세요.

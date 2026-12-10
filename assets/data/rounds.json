@@ -1,0 +1,19 @@
+{
+  "_comment": "라운드 설정 초안. 최대 라운드를 늘릴 때는 maxRound 만 바꾼다 (HP·몹 수는 공식).",
+  "maxRound": 50,
+  "roundSeconds": 20,
+  "spawnInterval": 0.5,
+  "fieldLimit": 80,
+  "countdownSeconds": 10,
+  "countdownResetEvery": 10,
+  "bossEvery": 10,
+  "bossFieldWeight": 10,
+  "baseHp": 50,
+  "hpGrowth": 1.07,
+  "baseArmor": 5,
+  "armorGrowth": 1.05,
+  "bossHpMultiplier": 10,
+  "fastHpMultiplier": 0.7,
+  "armoredHpMultiplier": 1.2,
+  "armoredArmorMultiplier": 4
+}

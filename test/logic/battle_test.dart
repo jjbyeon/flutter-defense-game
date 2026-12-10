@@ -31,14 +31,14 @@ void main() {
   test('사거리 안 몬스터를 공격, 타입 배율 반영 (관통 vs 경갑 120%)', () {
     final m = field.spawn(maxHp: 1000, armorType: ArmorType.light);
     final archer = fixed('archer', Tier.common);
-    final r = battle.update(0.01, {corner: archer}, round: 1);
+    final r = battle.update(0.01, {corner: archer});
     expect(r.events, hasLength(1));
     expect(m.hp, closeTo(1000 - 10 * 1.2, 1e-9));
   });
 
   test('사거리 밖이면 공격하지 않음', () {
     final m = field.spawn(maxHp: 1000)..distance = 12; // 오른쪽 아래 모서리
-    final r = battle.update(0.01, {corner: fixed('archer', Tier.common)}, round: 1);
+    final r = battle.update(0.01, {corner: fixed('archer', Tier.common)});
     expect(r.events, isEmpty);
     expect(m.hp, 1000);
   });
@@ -49,14 +49,14 @@ void main() {
     final archer = fixed('archer', Tier.common);
     var shots = 0;
     for (var i = 0; i < 800; i++) {
-      shots += battle.update(0.01, {corner: archer}, round: 1).events.length;
+      shots += battle.update(0.01, {corner: archer}).events.length;
     }
     expect(shots, inInclusiveRange(10, 11));
   });
 
   test('흔함은 스킬·유틸 없음: 얼음술사 흔함은 둔화를 걸지 않는다', () {
     final m = field.spawn(maxHp: 1e9);
-    battle.update(0.01, {corner: fixed('ice', Tier.common)}, round: 1);
+    battle.update(0.01, {corner: fixed('ice', Tier.common)});
     expect(m.slow, 0);
   });
 
@@ -64,7 +64,7 @@ void main() {
     final m = field.spawn(maxHp: 1e9);
     final boss = field.spawn(maxHp: 1e9, kind: MonsterKind.boss)..distance = 0.1;
     final ice = fixed('ice', Tier.uncommon);
-    battle.update(0.01, {corner: ice}, round: 1);
+    battle.update(0.01, {corner: ice});
     // 타겟은 하나: 더 멀리 간 보스
     expect(boss.slow, closeTo(0.10, 1e-9));
     expect(m.slow, 0);
@@ -74,7 +74,7 @@ void main() {
     final a = field.spawn(maxHp: 1000)..distance = 1.0;
     final b = field.spawn(maxHp: 1000)..distance = 1.5;
     final far = field.spawn(maxHp: 1000)..distance = 4.0;
-    battle.update(0.01, {corner: fixed('mage', Tier.common)}, round: 1);
+    battle.update(0.01, {corner: fixed('mage', Tier.common)});
     expect(a.hp, lessThan(1000));
     expect(b.hp, lessThan(1000));
     expect(far.hp, 1000);
@@ -87,7 +87,7 @@ void main() {
     var skillHits = 0;
     double before = m.hp;
     for (var i = 0; i < 1000 && skillHits == 0; i++) {
-      final ev = battle.update(0.01, {corner: archer}, round: 1).events;
+      final ev = battle.update(0.01, {corner: archer}).events;
       if (ev.any((e) => e.isSkill)) {
         skillHits++;
         expect(before - m.hp, closeTo(20 * 2.5, 1e-6));
@@ -104,10 +104,16 @@ void main() {
   });
 
   test('처치하면 라운드별 처치 골드', () {
-    field.spawn(maxHp: 1);
-    field.spawn(maxHp: 1).distance = 0.5;
-    final r = battle.update(0.01, {corner: fixed('mage', Tier.special)}, round: 35);
+    field.spawn(maxHp: 1, round: 35);
+    field.spawn(maxHp: 1, round: 35).distance = 0.5;
+    final r = battle.update(0.01, {corner: fixed('mage', Tier.special)});
     expect(r.gold, 2 * Economy.killGold(35));
+  });
+
+  test('보스 처치는 보스 골드 (나온 라운드 기준)', () {
+    field.spawn(maxHp: 1, kind: MonsterKind.boss, round: 20);
+    final r = battle.update(0.01, {corner: fixed('cannon', Tier.special)});
+    expect(r.gold, Economy.bossGold(20));
   });
 
   test('기절은 몬스터를 멈추고, 시간이 지나면 풀린다', () {

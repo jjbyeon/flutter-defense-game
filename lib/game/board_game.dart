@@ -9,6 +9,7 @@ import '../logic/battle.dart';
 import '../logic/board.dart';
 import '../logic/game_state.dart';
 import '../logic/merge.dart';
+import '../logic/round_runner.dart';
 import '../logic/monster.dart';
 import '../logic/tier.dart';
 import '../logic/tower.dart';
@@ -28,6 +29,12 @@ class BoardGame extends FlameGame {
   final ValueNotifier<int> wave = ValueNotifier(0);
   final ValueNotifier<int> gold = ValueNotifier(0);
   final ValueNotifier<int> nextWaveSeconds = ValueNotifier(0);
+
+  /// 패배 카운트다운 남은 초 (없으면 null).
+  final ValueNotifier<double?> countdown = ValueNotifier(null);
+
+  /// 판 결과. playing 이 아니면 화면이 결과 화면으로 넘어간다.
+  final ValueNotifier<GameOutcome> outcome = ValueNotifier(GameOutcome.playing);
 
   /// 탭으로 선택한 타워 칸 (정보 팝업).
   final ValueNotifier<Cell?> selected = ValueNotifier(null);
@@ -198,7 +205,12 @@ class BoardGame extends FlameGame {
     fieldCount.value = state.field.fieldCount;
     wave.value = state.round;
     gold.value = state.gold;
-    nextWaveSeconds.value = state.secondsToNextWave.ceil();
+    nextWaveSeconds.value = state.rounds.secondsLeftInRound.ceil();
+    countdown.value = state.rounds.countdown;
+    if (state.outcome != GameOutcome.playing && outcome.value == GameOutcome.playing) {
+      outcome.value = state.outcome;
+      pauseEngine();
+    }
     super.update(dt);
   }
 
@@ -390,6 +402,8 @@ class MonsterComponent extends PositionComponent with HasGameReference<BoardGame
   final Monster monster;
   static final _normal = Paint()..color = const Color(0xFFE05555);
   static final _fast = Paint()..color = const Color(0xFFF2B33D);
+  static final _armored = Paint()..color = const Color(0xFF78909C);
+  static final _boss = Paint()..color = const Color(0xFFAB47BC);
   static final _slowRing = Paint()
     ..color = const Color(0xFF81D4FA)
     ..style = PaintingStyle.stroke
@@ -404,13 +418,20 @@ class MonsterComponent extends PositionComponent with HasGameReference<BoardGame
       return;
     }
     position = game.toScreen(game.layout.positionAt(monster.distance));
-    size = Vector2.all(game.tileSize * 0.4);
+    size = Vector2.all(game.tileSize * (monster.isBoss ? 0.7 : 0.4));
   }
+
+  Paint get _body => switch (monster.kind) {
+        MonsterKind.normal => _normal,
+        MonsterKind.fast => _fast,
+        MonsterKind.armored => _armored,
+        MonsterKind.boss => _boss,
+      };
 
   @override
   void render(Canvas canvas) {
     final c = Offset(size.x / 2, size.y / 2);
-    canvas.drawCircle(c, size.x / 2, monster.kind == MonsterKind.fast ? _fast : _normal);
+    canvas.drawCircle(c, size.x / 2, _body);
     if (monster.slow > 0) canvas.drawCircle(c, size.x / 2 + 2, _slowRing);
     final w = size.x * 1.1;
     final bar = Rect.fromLTWH((size.x - w) / 2, -6, w, 4);
