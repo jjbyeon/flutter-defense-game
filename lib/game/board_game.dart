@@ -13,6 +13,8 @@ import '../logic/round_runner.dart';
 import '../logic/monster.dart';
 import '../logic/tier.dart';
 import '../logic/tower.dart';
+import '../logic/upgrades.dart';
+import '../logic/roll_mode.dart';
 import '../ui/palette.dart';
 
 /// 전투 화면 Flame 게임.
@@ -109,6 +111,12 @@ class BoardGame extends FlameGame {
     final r = state.summon();
     _changed();
     return r;
+  }
+
+  bool buyUpgrade(UpgradeGroup g) {
+    final ok = state.buyUpgrade(g);
+    _changed();
+    return ok;
   }
 
   bool upgradeSummonLevel() {
@@ -231,6 +239,7 @@ class BoardGame extends FlameGame {
         final v = TowerComponent(tower, cell);
         _towerViews[tower.id] = v;
         add(v);
+        if (tower.tier.hasOptions) add(QualityPopup(tower, cell));
       } else {
         view.cell = cell;
       }
@@ -330,13 +339,26 @@ class TowerComponent extends PositionComponent
 
   @override
   void update(double dt) {
+    _time += dt;
     size = Vector2.all(game.tileSize * 0.78);
     if (!_dragging) position = game.cellCenter(cell);
   }
 
+  double _time = 0;
+  late final QualityGrade _grade = tower.roll.grade(game.state.mode);
+  static final _glow = Paint()
+    ..color = const Color(0xFFFFD54F)
+    ..style = PaintingStyle.stroke
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+
   @override
   void render(Canvas canvas) {
     final r = RRect.fromRectAndRadius(size.toRect(), Radius.circular(size.x * 0.18));
+    // S 등급은 금색으로 은은하게 빛난다 (옵션 있는 타워만)
+    if (tower.tier.hasOptions && _grade == QualityGrade.s) {
+      _glow.strokeWidth = 4 + 3 * sin(_time * 4).abs();
+      canvas.drawRRect(r.inflate(3), _glow);
+    }
     canvas.drawRRect(r, _fill);
     canvas.drawRRect(r, _border);
     final label = tower.tier.isRecipeOnly
@@ -510,6 +532,40 @@ class AttackEffect extends Component with HasGameReference<BoardGame> {
         anchor: Anchor.center,
       );
     }
+  }
+}
+
+/// 소환·합성·조합으로 새 타워가 생기면 품질 등급을 띄운다. S 는 크고 금색.
+class QualityPopup extends Component with HasGameReference<BoardGame> {
+  QualityPopup(this.tower, this.cell) : super(priority: 40);
+
+  final Tower tower;
+  final Cell cell;
+  double _t = 0;
+  static const _life = 0.9;
+
+  @override
+  void update(double dt) {
+    _t += dt;
+    if (_t >= _life) removeFromParent();
+  }
+
+  @override
+  void render(Canvas canvas) {
+    final g = tower.roll.grade(game.state.mode);
+    final big = g == QualityGrade.s;
+    final p = TextPaint(
+      style: TextStyle(
+        color: qualityColor(g).withValues(alpha: 1 - _t / _life),
+        fontSize: big ? 26 : 16,
+        fontWeight: FontWeight.w900,
+        shadows: const [Shadow(blurRadius: 4)],
+      ),
+    );
+    final c = game.cellCenter(cell);
+    p.render(canvas, big ? 'S!' : g.name.toUpperCase(),
+        Vector2(c.x, c.y - game.tileSize * (0.45 + _t * 0.4)),
+        anchor: Anchor.center);
   }
 }
 

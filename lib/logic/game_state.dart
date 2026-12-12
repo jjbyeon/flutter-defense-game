@@ -13,6 +13,7 @@ import 'roll_mode.dart';
 import 'round_runner.dart';
 import 'tower.dart';
 import 'tower_factory.dart';
+import 'upgrades.dart';
 
 enum SummonResult { ok, notEnoughGold, boardFull }
 
@@ -59,6 +60,19 @@ class GameState {
 
   int gold = Economy.startingGold;
   int summonLevel = 1;
+
+  /// 등급 공통 강화.
+  final Upgrades upgrades = Upgrades();
+
+  /// 강화를 산다. 성공하면 true.
+  bool buyUpgrade(UpgradeGroup group) {
+    final spent = upgrades.buy(group, gold);
+    gold -= spent;
+    return spent > 0;
+  }
+
+  /// 이 타워에 적용되는 강화 보너스.
+  double upgradeBonusOf(Tower t) => upgrades.bonusFor(t.tier);
 
   /// 건설 구역 위 타워. 키는 칸 좌표.
   final Map<Cell, Tower> board = {};
@@ -182,7 +196,7 @@ class GameState {
   List<AttackEvent> update(double dt) {
     if (rounds.isOver) return const [];
     gold += rounds.update(dt);
-    final result = battle.update(dt, board);
+    final result = battle.update(dt, board, upgradeBonusOf: upgradeBonusOf);
     gold += result.gold;
     field.update(dt);
     return result.events;

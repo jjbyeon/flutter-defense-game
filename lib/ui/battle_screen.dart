@@ -12,6 +12,7 @@ import '../logic/game_state.dart';
 import '../logic/roll_mode.dart';
 import '../logic/round_runner.dart';
 import '../logic/tier.dart';
+import '../logic/upgrades.dart';
 import '../logic/utility.dart';
 import 'codex_screen.dart';
 import 'palette.dart';
@@ -253,20 +254,37 @@ class _BottomBar extends StatelessWidget {
         (context) {
           final s = game.state;
           final upCost = s.summonLevelUpgradeCost;
+          final compact = OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 12));
           return Row(
             children: [
-              Text('💰 ${s.gold}', style: Theme.of(context).textTheme.titleMedium),
-              const Spacer(),
+              Expanded(
+                child: Text('💰 ${s.gold}',
+                    maxLines: 1,
+                    overflow: TextOverflow.fade,
+                    softWrap: false,
+                    style: Theme.of(context).textTheme.titleMedium),
+              ),
+              const SizedBox(width: 6),
               OutlinedButton(
+                style: compact,
+                onPressed: () => _showUpgrades(context, game),
+                child: const Text('강화'),
+              ),
+              const SizedBox(width: 6),
+              OutlinedButton(
+                style: compact,
                 onPressed: upCost != null && s.gold >= upCost
                     ? game.upgradeSummonLevel
                     : null,
                 child: Text(upCost == null
-                    ? '소환 Lv${s.summonLevel} (최대)'
-                    : '소환 Lv${s.summonLevel}→${s.summonLevel + 1} ${upCost}G'),
+                    ? '소환 Lv${s.summonLevel}'
+                    : '소환 Lv${s.summonLevel + 1} ${upCost}G'),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               FilledButton(
+                style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 14)),
                 onPressed: s.gold >= Economy.summonCost && s.emptyCells.isNotEmpty
                     ? () => game.summon()
                     : null,
@@ -278,6 +296,54 @@ class _BottomBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 등급 공통 강화 창. 게임은 계속 흐른다.
+void _showUpgrades(BuildContext context, BoardGame game) {
+  showModalBottomSheet<void>(
+    context: context,
+    builder: (context) => _Listen(
+      [game.gold, game.revision],
+      (context) {
+        final s = game.state;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('등급 공통 강화  ·  💰 ${s.gold}',
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 4),
+                Text('레벨마다 해당 등급 타워의 공격력(과 유틸) +${(Upgrades.bonusPerLevel * 100).round()}%',
+                    style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 12),
+                for (final g in UpgradeGroup.values)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(children: [
+                      Expanded(
+                        child: Text(
+                          '${g.label} (${g.tiers.map((t) => t.label).join('·')})\n'
+                          'Lv${s.upgrades.level(g)}  +${(s.upgrades.level(g) * Upgrades.bonusPerLevel * 100).round()}%',
+                        ),
+                      ),
+                      FilledButton(
+                        onPressed: s.upgrades.cost(g) != null && s.gold >= s.upgrades.cost(g)!
+                            ? () => game.buyUpgrade(g)
+                            : null,
+                        child: Text(s.upgrades.cost(g) == null ? '최대' : '${s.upgrades.cost(g)}G'),
+                      ),
+                    ]),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }
 
 /// 타워를 탭하면 뜨는 정보 팝업: 굴림 %, 스킬, 유틸, 판매, 조합 버튼.
@@ -296,6 +362,7 @@ class _TowerPopup extends StatelessWidget {
       final mode = game.state.mode;
       String pct(double v) => '${(v * 100).round()}%';
       final util = tower.def.utility;
+      final bonus = game.state.upgradeBonusOf(tower);
       final recipes = game.state.recipesFor(cell);
       final refund = Economy.sellRefund(tower.purchaseCost);
 
@@ -329,12 +396,13 @@ class _TowerPopup extends StatelessWidget {
                     onPressed: () => game.selected.value = null,
                   ),
                 ]),
-                Text('공격력 ${tower.finalAttack().toStringAsFixed(1)} (굴림 ${pct(tower.roll.attack)})'),
+                Text('공격력 ${tower.finalAttack(upgradeBonus: bonus).toStringAsFixed(1)}'
+                    ' (굴림 ${pct(tower.roll.attack)}${bonus > 0 ? ', 강화 +${pct(bonus)}' : ''})'),
                 Text('공격 간격 ${tower.attackInterval.toStringAsFixed(2)}초 (굴림 ${pct(tower.roll.speed)})'),
                 if (tower.skill != null)
                   Text('스킬: ${tower.skill!.name} · ${tower.skill!.description} (마나 ${tower.def.maxMana})'),
                 if (util != null && tower.tier.hasOptions)
-                  Text('${util.label}: ${pct(utilityEffect(util, attackRatio: tower.attackRatio()))}'
+                  Text('${util.label}: ${pct(utilityEffect(util, attackRatio: tower.attackRatio(upgradeBonus: bonus), capBonus: tower.def.utilityCapBonus))}'
                       ' (${util.duration}초)'),
                 if (tower.tier == Tier.common) const Text('흔함은 옵션 없음 (평타만)'),
                 const SizedBox(height: 10),

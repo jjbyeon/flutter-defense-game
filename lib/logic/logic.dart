@@ -19,4 +19,5 @@ export 'status_effects.dart';
 export 'tier.dart';
 export 'tower.dart';
 export 'tower_factory.dart';
+export 'upgrades.dart';
 export 'utility.dart';
