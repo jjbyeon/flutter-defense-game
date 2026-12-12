@@ -1,31 +1,108 @@
 import 'dart:math';
 
+import '../data/round_config.dart';
 import 'combat.dart';
+import 'economy.dart';
+import 'monster.dart';
 
-/// 라운드별 몬스터 수치 (초안).
-///
-/// 기획서: HP 는 표가 아니라 공식(라운드 → 배율)으로 만들고, 목표 보드 시뮬레이션 테스트로
-/// 배율을 맞춘다. 그 시뮬레이션은 5단계에서 붙이고, 지금은 플레이 확인용 초안 공식이다.
-class RoundRules {
-  const RoundRules._();
+/// 몬스터 한 마리 스폰 정보.
+class SpawnSpec {
+  const SpawnSpec({
+    required this.kind,
+    required this.maxHp,
+    required this.armor,
+    required this.armorType,
+    required this.fieldWeight,
+    required this.round,
+  });
 
-  static const double baseHp = 30;
-  static const double hpGrowth = 1.15;
-
-  /// 일반 몬스터 HP = 30 × 1.15^(라운드-1) (초안).
-  static double monsterHp(int round) {
-    var hp = baseHp;
-    for (var r = 1; r < round; r++) {
-      hp *= hpGrowth;
-    }
-    return hp;
-  }
+  final int round;
+  final MonsterKind kind;
+  final double maxHp;
+  final double armor;
+  final ArmorType armorType;
+  final int fieldWeight;
 }
 
-/// 라운드별 아머 타입 (초안: 경갑 → 영체 → 중갑 순환).
-class ArmorTypeCycle {
-  const ArmorTypeCycle._();
+/// 라운드 공식: 라운드 번호 → 몬스터 수, HP, 방어력, 구성.
+class RoundRules {
+  const RoundRules(this.config);
 
-  static ArmorType forRound(int round) =>
-      ArmorType.values[(max(round, 1) - 1) % ArmorType.values.length];
+  final RoundConfig config;
+
+  bool isBossRound(int round) => round % config.bossEvery == 0;
+
+  /// 일반 몬스터 HP = baseHp × hpGrowth^(라운드-1)
+  double monsterHp(int round) =>
+      config.baseHp * pow(config.hpGrowth, max(round, 1) - 1).toDouble();
+
+  /// 일반 몬스터 방어력 = baseArmor × armorGrowth^(라운드-1)
+  double monsterArmor(int round) =>
+      config.baseArmor * pow(config.armorGrowth, max(round, 1) - 1).toDouble();
+
+  /// 라운드 [round] 에 나올 몬스터 목록 (나오는 순서대로).
+  ///
+  /// 보스 라운드는 보스 1마리만. 일반 라운드는 [Economy.normalMobCount] 마리이고,
+  /// 5라운드부터 5마리마다 빠른 몹, 12라운드부터 4마리마다 방어 몹이 섞인다.
+  List<SpawnSpec> spawnsFor(int round, ArmorType armorType) {
+    final hp = monsterHp(round);
+    final armor = monsterArmor(round);
+    if (isBossRound(round)) {
+      return [
+        SpawnSpec(
+          kind: MonsterKind.boss,
+          maxHp: hp * config.bossHpMultiplier,
+          armor: armor * 2,
+          armorType: armorType,
+          fieldWeight: config.bossFieldWeight,
+          round: round,
+        ),
+      ];
+    }
+    final count = Economy.normalMobCount(round);
+    return [
+      for (var i = 1; i <= count; i++)
+        if (round >= MonsterKind.armored.firstRound && i % 4 == 0)
+          SpawnSpec(
+            kind: MonsterKind.armored,
+            maxHp: hp * config.armoredHpMultiplier,
+            armor: armor * config.armoredArmorMultiplier,
+            armorType: armorType,
+            fieldWeight: 1,
+            round: round,
+          )
+        else if (round >= MonsterKind.fast.firstRound && i % 5 == 0)
+          SpawnSpec(
+            kind: MonsterKind.fast,
+            maxHp: hp * config.fastHpMultiplier,
+            armor: armor,
+            armorType: armorType,
+            fieldWeight: 1,
+            round: round,
+          )
+        else
+          SpawnSpec(
+            kind: MonsterKind.normal,
+            maxHp: hp,
+            armor: armor,
+            armorType: armorType,
+            fieldWeight: 1,
+            round: round,
+          ),
+    ];
+  }
+
+  /// 판마다 라운드별 아머 타입을 미리 정한다. 같은 타입이 3번 넘게 이어지지 않게 한다.
+  /// 다음 라운드 타입을 화면에 미리 보여줄 수 있도록 처음에 전부 만든다.
+  static List<ArmorType> rollArmorTypes(int rounds, Random rng) {
+    final list = <ArmorType>[];
+    for (var r = 0; r < rounds; r++) {
+      ArmorType t;
+      do {
+        t = ArmorType.values[rng.nextInt(ArmorType.values.length)];
+      } while (list.length >= 2 && list[list.length - 1] == t && list[list.length - 2] == t);
+      list.add(t);
+    }
+    return list;
+  }
 }

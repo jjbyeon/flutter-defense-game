@@ -3,11 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/game_data.dart';
+import '../data/round_config.dart';
 import '../game/board_game.dart';
 import '../logic/board.dart';
 import '../logic/economy.dart';
+import '../logic/game_record.dart';
 import '../logic/game_state.dart';
 import '../logic/roll_mode.dart';
+import '../logic/round_runner.dart';
 import '../logic/tier.dart';
 import '../logic/utility.dart';
 import 'palette.dart';
@@ -16,6 +19,9 @@ import 'palette.dart';
 final Future<GameData> _gameData = rootBundle
     .loadString('assets/data/towers.json')
     .then(GameData.fromJsonString);
+final Future<RoundConfig> _roundConfig = rootBundle
+    .loadString('assets/data/rounds.json')
+    .then(RoundConfig.fromJsonString);
 
 /// 전투 화면: Flame 보드 위에 Flutter 오버레이(상단 정보, 하단 버튼, 타워 정보 팝업)를 얹는다.
 class BattleScreen extends StatelessWidget {
@@ -25,22 +31,57 @@ class BattleScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<GameData>(
-      future: _gameData,
+    return FutureBuilder<(GameData, RoundConfig)>(
+      future: Future.wait([_gameData, _roundConfig])
+          .then((r) => (r[0] as GameData, r[1] as RoundConfig)),
       builder: (context, snap) {
         if (!snap.hasData) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
-        return _Battle(game: BoardGame(GameState(data: snap.data!, mode: mode)));
+        final (data, config) = snap.data!;
+        return _Battle(
+          game: BoardGame(GameState(data: data, mode: mode, config: config)),
+        );
       },
     );
   }
 }
 
-class _Battle extends StatelessWidget {
+class _Battle extends StatefulWidget {
   const _Battle({required this.game});
 
   final BoardGame game;
+
+  @override
+  State<_Battle> createState() => _BattleState();
+}
+
+class _BattleState extends State<_Battle> {
+  BoardGame get game => widget.game;
+
+  @override
+  void initState() {
+    super.initState();
+    game.outcome.addListener(_onOutcome);
+  }
+
+  @override
+  void dispose() {
+    game.outcome.removeListener(_onOutcome);
+    super.dispose();
+  }
+
+  /// 판이 끝나면 결과 화면으로.
+  void _onOutcome() {
+    final r = game.state.rounds;
+    if (!r.isOver) return;
+    final record = GameRecord(
+      round: r.round,
+      victory: r.outcome == GameOutcome.victory,
+      seconds: r.totalElapsed,
+    );
+    Navigator.of(context).pop(record); // 타이틀이 결과 화면을 띄운다
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +91,7 @@ class _Battle extends StatelessWidget {
         child: Column(
           children: [
             _TopBar(game: game),
+            _CountdownBanner(game: game),
             Expanded(
               child: Stack(
                 children: [
@@ -88,19 +130,68 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final r = game.state.rounds;
+    final limit = game.state.config.fieldLimit;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: _Listen(
         [game.wave, game.nextWaveSeconds, game.fieldCount],
-        (_) => Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('웨이브 ${game.wave.value}'),
-            Text('다음 웨이브 ${game.nextWaveSeconds.value}초'),
-            Text('필드 몬스터 ${game.fieldCount.value}'),
-          ],
-        ),
+        (context) {
+          final next = r.nextArmorType;
+          final over = game.fieldCount.value >= limit;
+          return Column(children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('라운드 ${r.round}/${game.state.config.maxRound}'
+                    '${r.rules.isBossRound(r.round) ? ' 보스' : ''}'),
+                Text('남은 ${game.nextWaveSeconds.value}초'),
+                Text(
+                  '몬스터 ${game.fieldCount.value}/$limit',
+                  style: TextStyle(color: over ? Colors.redAccent : null),
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('아머 ${r.armorTypeOf(r.round).label}'
+                    '${next == null ? '' : ' · 다음 ${next.label}'}',
+                    style: Theme.of(context).textTheme.bodySmall),
+                Text('카운트 초기화까지 ${r.roundsUntilReset}라운드',
+                    style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          ]);
+        },
       ),
+    );
+  }
+}
+
+/// 몬스터가 한도를 넘으면 뜨는 패배 카운트다운 경고.
+class _CountdownBanner extends StatelessWidget {
+  const _CountdownBanner({required this.game});
+
+  final BoardGame game;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder(
+      valueListenable: game.countdown,
+      builder: (context, left, _) => left == null
+          ? const SizedBox.shrink()
+          : Container(
+              width: double.infinity,
+              color: Colors.red.shade800,
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(
+                '패배까지 ${left.ceil()}초! 몬스터를 ${game.state.config.fieldLimit} 아래로 줄이세요',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              ),
+            ),
     );
   }
 }

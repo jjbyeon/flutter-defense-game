@@ -2,15 +2,15 @@ import 'dart:math';
 
 import '../data/game_data.dart';
 import '../data/recipe.dart';
+import '../data/round_config.dart';
 import 'battle.dart';
 import 'board.dart';
 import 'economy.dart';
 import 'field.dart';
 import 'merge.dart';
-import 'monster.dart';
 import 'recipe_rules.dart';
 import 'roll_mode.dart';
-import 'round_rules.dart';
+import 'round_runner.dart';
 import 'tower.dart';
 import 'tower_factory.dart';
 
@@ -40,11 +40,15 @@ class GameState {
     required this.mode,
     Random? rng,
     BoardLayout layout = const BoardLayout(),
+    this.config = const RoundConfig(),
   })  : rng = rng ?? Random(),
         field = Field(layout: layout) {
     factory = TowerFactory(data: data, mode: mode, rng: this.rng);
     battle = Battle(field: field, rng: this.rng);
+    rounds = RoundRunner(field: field, config: config, rng: this.rng);
   }
+
+  final RoundConfig config;
 
   final GameData data;
   final RollMode mode;
@@ -169,36 +173,18 @@ class GameState {
 
   // ---- 진행 ----
 
-  /// 임시 데모 웨이브 (5단계에서 라운드·보스·카운트다운 규칙으로 교체).
-  static const double demoWaveSeconds = 20;
-  static const int demoWaveCount = 20;
+  late final RoundRunner rounds;
 
-  int round = 0;
-  SpawnTimer? _spawner;
-  double _waveElapsed = demoWaveSeconds;
+  int get round => rounds.round;
+  GameOutcome get outcome => rounds.outcome;
 
-  /// [dt] 초 진행: 스폰, 이동, 타워 공격, 처치 골드.
+  /// [dt] 초 진행: 라운드·스폰, 이동, 타워 공격, 처치 골드, 패배 판정.
   List<AttackEvent> update(double dt) {
-    _waveElapsed += dt;
-    if (_waveElapsed >= demoWaveSeconds) {
-      _waveElapsed = 0;
-      round++;
-      _spawner = SpawnTimer(count: demoWaveCount, interval: 0.5);
-    }
-    final n = _spawner?.tick(dt) ?? 0;
-    for (var i = 0; i < n; i++) {
-      final fast = _spawner!.spawned % 5 == 0;
-      field.spawn(
-        kind: fast ? MonsterKind.fast : MonsterKind.normal,
-        maxHp: RoundRules.monsterHp(round) * (fast ? 0.7 : 1.0),
-        armorType: ArmorTypeCycle.forRound(round),
-      );
-    }
-    final result = battle.update(dt, board, round: max(round, 1));
+    if (rounds.isOver) return const [];
+    gold += rounds.update(dt);
+    final result = battle.update(dt, board);
     gold += result.gold;
     field.update(dt);
     return result.events;
   }
-
-  double get secondsToNextWave => demoWaveSeconds - _waveElapsed;
 }
