@@ -32,9 +32,16 @@ class RoundRules {
 
   bool isBossRound(int round) => round % config.bossEvery == 0;
 
-  /// 일반 몬스터 HP = baseHp × hpGrowth^(라운드-1)
-  double monsterHp(int round) =>
-      config.baseHp * pow(config.hpGrowth, max(round, 1) - 1).toDouble();
+  /// 일반 몬스터 HP = baseHp × hpGrowth^(min(R, L)-1) × hpGrowthLate^(max(R-L, 0)),
+  /// L = lateFromRound. 후반은 증가율을 따로 둔다.
+  double monsterHp(int round) {
+    final r = max(round, 1);
+    final early = min(r, config.lateFromRound) - 1;
+    final late = max(r - config.lateFromRound, 0);
+    return config.baseHp *
+        pow(config.hpGrowth, early).toDouble() *
+        pow(config.hpGrowthLate, late).toDouble();
+  }
 
   /// 일반 몬스터 방어력 = baseArmor × armorGrowth^(라운드-1)
   double monsterArmor(int round) =>

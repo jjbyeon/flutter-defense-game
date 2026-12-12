@@ -133,10 +133,11 @@ class Battle {
   }
 
   /// [dt] 초 진행. 이번 프레임의 공격 이벤트와 처치 보상 골드를 돌려준다.
+  /// [upgradeBonusOf] 는 타워별 등급 공통 강화 보너스.
   ({List<AttackEvent> events, int gold}) update(
     double dt,
     Map<Cell, Tower> towers, {
-    double upgradeBonus = 0,
+    double Function(Tower tower)? upgradeBonusOf,
   }) {
     final events = <AttackEvent>[];
     final killed = <Monster>[];
@@ -159,6 +160,7 @@ class Battle {
       state.cooldown += tower.attackInterval / (1 + state.haste);
       if (state.cooldown < 0) state.cooldown = 0;
 
+      final upgradeBonus = upgradeBonusOf?.call(tower) ?? 0;
       final isSkill = tower.skill != null && state.mana.onAttackTurn();
       events.add(isSkill
           ? _castSkill(cell, tower, target, upgradeBonus, towers, killed)

@@ -31,13 +31,14 @@ Map<Cell, Tower> buildBoard(GameData data, BoardSpec spec) {
 }
 
 /// 라운드 하나를 따로 돌려서, 라운드 시간([seconds] 를 주면 그 시간) 안에 잡은 비율을 구한다.
-/// 아머 타입은 세 가지 평균.
+/// 아머 타입은 세 가지 평균. [upgradeBonus] 는 모든 타워에 같은 등급 공통 강화.
 double killRate(
   GameData data,
   BoardSpec spec,
   int round, {
   RoundConfig config = const RoundConfig(),
   double? seconds,
+  double upgradeBonus = 0,
 }) {
   var total = 0.0;
   for (final armor in ArmorType.values) {
@@ -53,7 +54,7 @@ double killRate(
       while (next < spawns.length && clock >= next * config.spawnInterval) {
         monsters.add(field.spawnSpec(spawns[next++]));
       }
-      battle.update(dt, board);
+      battle.update(dt, board, upgradeBonusOf: (_) => upgradeBonus);
       field.update(dt);
       clock += dt;
     }

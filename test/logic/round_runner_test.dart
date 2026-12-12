@@ -52,6 +52,7 @@ void main() {
       expect(rules.monsterHp(1), config.baseHp);
       expect(rules.monsterHp(11) / rules.monsterHp(10), closeTo(config.hpGrowth, 1e-9));
       expect(rules.monsterArmor(3), closeTo(config.baseArmor * config.armorGrowth * config.armorGrowth, 1e-9));
+      expect(rules.monsterHp(31) / rules.monsterHp(30), closeTo(config.hpGrowthLate, 1e-9));
     });
 
     test('아머 타입은 3번 넘게 연속되지 않는다', () {

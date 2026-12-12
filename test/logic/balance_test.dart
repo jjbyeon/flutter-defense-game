@@ -36,6 +36,35 @@ void main() {
     ('lightning', Tier.common),
   ];
 
+  // 30·40·50라운드 보드: 히어로가 생기는 구간. 등급 공통 강화도 산다고 본다 (+30%, +50%, +80%).
+  final board30 = [
+    ('sword_saint', Tier.hero),
+    ('archmage', Tier.legend),
+    ('cannon', Tier.rare),
+    ('ice', Tier.rare),
+    ('breaker', Tier.special),
+    ('lightning', Tier.special),
+  ];
+  final board40 = [
+    ('sword_saint', Tier.hero),
+    ('great_sage', Tier.hero),
+    ('siege_cannon', Tier.legend),
+    ('ice', Tier.rare),
+    ('breaker', Tier.rare),
+    ('lightning', Tier.special),
+    ('archer', Tier.special),
+  ];
+  final board50 = [
+    ('sword_saint', Tier.hero),
+    ('great_sage', Tier.hero),
+    ('frost_flame_lord', Tier.hero),
+    ('siege_cannon', Tier.legend),
+    ('chronomancer', Tier.hidden),
+    ('breaker', Tier.rare),
+    ('ice', Tier.rare),
+    ('lightning', Tier.rare),
+  ];
+
   test('rounds.json 이 기본값과 같다 (설정 파일 읽기 확인)', () {
     expect(config.maxRound, 50);
     expect(config.hpGrowth, const RoundConfig().hpGrowth);
@@ -70,5 +99,25 @@ void main() {
 
   test('10라운드 보스는 자기 라운드(20초) 안에는 잡기 어렵다 (패배 카운트 압박)', () {
     expect(killRate(data, board10, 10, config: config), 0.0);
+  });
+
+  test('후반: 30·40·50라운드 보드(+강화)는 각 구간 마지막 라운드 몹을 95% 이상 잡는다', () {
+    expect(killRate(data, board30, 29, config: config, upgradeBonus: 0.3),
+        greaterThanOrEqualTo(0.95));
+    expect(killRate(data, board40, 39, config: config, upgradeBonus: 0.5),
+        greaterThanOrEqualTo(0.95));
+    expect(killRate(data, board50, 49, config: config, upgradeBonus: 0.8),
+        greaterThanOrEqualTo(0.95));
+  });
+
+  test('후반: 한 단계 아래 보드로는 다음 구간을 버티기 어렵다', () {
+    expect(killRate(data, board30, 39, config: config, upgradeBonus: 0.3), lessThan(0.8));
+    expect(killRate(data, board40, 49, config: config, upgradeBonus: 0.5), lessThan(0.9));
+  });
+
+  test('후반 보스(30·40·50R)도 그 구간 보드로 40초 안에 잡힌다', () {
+    expect(killRate(data, board30, 30, config: config, seconds: 40, upgradeBonus: 0.3), 1.0);
+    expect(killRate(data, board40, 40, config: config, seconds: 40, upgradeBonus: 0.5), 1.0);
+    expect(killRate(data, board50, 50, config: config, seconds: 40, upgradeBonus: 0.8), 1.0);
   });
 }

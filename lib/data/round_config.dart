@@ -16,10 +16,12 @@ class RoundConfig {
     this.bossFieldWeight = 10,
     this.baseHp = 40,
     this.hpGrowth = 1.12,
+    this.hpGrowthLate = 1.05,
+    this.lateFromRound = 20,
     this.baseArmor = 5,
     this.armorGrowth = 1.05,
     this.bossHpMultiplier = 10,
-    this.bossHpGrowth = 1.5,
+    this.bossHpGrowth = 1.3,
     this.fastHpMultiplier = 0.7,
     this.armoredHpMultiplier = 1.2,
     this.armoredArmorMultiplier = 4,
@@ -39,11 +41,15 @@ class RoundConfig {
   final int bossFieldWeight;
   final double baseHp;
   final double hpGrowth;
+
+  /// [lateFromRound] 이후 라운드의 HP 증가율 (후반은 타워 성장이 느려서 따로 둔다).
+  final double hpGrowthLate;
+  final int lateFromRound;
   final double baseArmor;
   final double armorGrowth;
   final double bossHpMultiplier;
 
-  /// 보스가 나올 때마다 보스 HP 배율에 곱한다 (10R 10배, 20R 15배, 30R 22.5배 ...).
+  /// 보스가 나올 때마다 보스 HP 배율에 곱한다 (10R 10배, 20R 13배, 30R 16.9배 ...).
   final double bossHpGrowth;
   final double fastHpMultiplier;
   final double armoredHpMultiplier;
@@ -65,6 +71,8 @@ class RoundConfig {
       bossFieldWeight: i('bossFieldWeight', d.bossFieldWeight),
       baseHp: n('baseHp', d.baseHp),
       hpGrowth: n('hpGrowth', d.hpGrowth),
+      hpGrowthLate: n('hpGrowthLate', d.hpGrowthLate),
+      lateFromRound: i('lateFromRound', d.lateFromRound),
       baseArmor: n('baseArmor', d.baseArmor),
       armorGrowth: n('armorGrowth', d.armorGrowth),
       bossHpMultiplier: n('bossHpMultiplier', d.bossHpMultiplier),
