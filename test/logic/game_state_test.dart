@@ -101,7 +101,7 @@ void main() {
     test('조합 버튼: 결과는 누른 칸에, 재료 칸은 비워짐', () {
       put((x: 1, y: 1), 'archer', Tier.rare, 160);
       put((x: 2, y: 2), 'archer', Tier.rare, 160);
-      put((x: 3, y: 3), 'mage', Tier.rare, 160);
+      put((x: 3, y: 3), 'ice', Tier.rare, 160);
       put((x: 4, y: 4), 'cannon', Tier.rare, 160);
       expect(game.recipesFor((x: 4, y: 4)), isEmpty);
       final recipes = game.recipesFor((x: 3, y: 3));

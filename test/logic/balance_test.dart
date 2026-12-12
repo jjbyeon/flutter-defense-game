@@ -26,7 +26,7 @@ void main() {
     ('breaker', Tier.uncommon),
     ('lightning', Tier.common),
   ];
-  // 20라운드 목표: 전설 1 + 잔여 (흔함 환산 약 47)
+  // 20라운드 목표: 전설 1 + 잔여 (흔함 환산 약 47). 명궁 = 희귀함 궁수 2 + 희귀함 얼음술사
   final board20 = [
     ('marksman', Tier.legend),
     ('mage', Tier.rare),
@@ -56,16 +56,19 @@ void main() {
   });
 
   test('10라운드 보드에 머물면 19라운드는 못 막는다', () {
-    expect(killRate(data, board10, 19, config: config), lessThan(0.9));
+    expect(killRate(data, board10, 19, config: config), lessThan(0.5));
   });
 
   test('20라운드 보드에 머물면 25라운드는 못 막는다', () {
-    expect(killRate(data, board20, 25, config: config), lessThan(0.9));
+    expect(killRate(data, board20, 25, config: config), lessThan(0.8));
   });
 
-  test('보스: 목표 보드가 다음 라운드가 끝나기 전(40초)에 잡는다, 자기 라운드(20초) 안에는 어렵다', () {
+  test('보스: 목표 보드가 다음 라운드가 끝나기 전(40초)에 잡는다', () {
     expect(killRate(data, board10, 10, config: config, seconds: 40), 1.0);
     expect(killRate(data, board20, 20, config: config, seconds: 40), 1.0);
-    expect(killRate(data, board20, 20, config: config), 0.0);
+  });
+
+  test('10라운드 보스는 자기 라운드(20초) 안에는 잡기 어렵다 (패배 카운트 압박)', () {
+    expect(killRate(data, board10, 10, config: config), 0.0);
   });
 }

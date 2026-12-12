@@ -1,82 +1,120 @@
 {
-  "_comment": "밸런스 데이터 초안. 수치는 기획서 초안 값이며 플레이 테스트 후 조정한다. 고유 타워(전설/히든/히어로)와 조합식은 기획서 예시만 넣었다.",
+  "_comment": "캐릭터 설계 초안(기획서 '캐릭터 설계' 섹션). 수치는 초안이며 balance_test 로 확인한다. 스킬은 부품(target, coefficient, hits, utility, freezeSeconds, zone, knockback, haste ...)의 조합.",
   "skills": [
-    { "id": "archer_triple_shot", "name": "3발 연사", "coefficient": 2.5, "description": "발당 최종 공격력의 250%를 3발" },
-    { "id": "archer_pierce_arrow", "name": "관통 화살", "coefficient": 3.0, "description": "일직선 적 모두에게 피해", "area": true },
-    { "id": "archer_weak_point", "name": "약점 사격", "coefficient": 5.0, "description": "치명타 한 발" },
+    { "id": "archer_triple_shot", "name": "3발 연사", "coefficient": 2.5, "hits": 3, "description": "대상에게 250% 3발" },
+    { "id": "archer_pierce_arrow", "name": "관통 화살", "coefficient": 3.0, "target": "side", "description": "대상이 있는 길 한 변의 적 모두에게 300%" },
+    { "id": "archer_weak_point", "name": "약점 사격", "coefficient": 6.0, "description": "치명타 한 발 600%" },
 
-    { "id": "mage_explosion", "name": "폭발", "coefficient": 2.5, "description": "대상 주변 범위 피해", "area": true },
-    { "id": "mage_meteor", "name": "유성", "coefficient": 4.0, "description": "넓은 범위에 큰 피해", "area": true },
-    { "id": "mage_fire_field", "name": "화염 장판", "coefficient": 0.8, "description": "3초 동안 초당 피해", "area": true },
+    { "id": "mage_explosion", "name": "폭발", "coefficient": 2.5, "target": "splash", "radius": 1.0, "description": "반경 1칸 250%" },
+    { "id": "mage_meteor", "name": "유성", "coefficient": 3.5, "target": "splash", "radius": 1.5, "description": "반경 1.5칸 350%" },
+    { "id": "mage_fire_field", "name": "화염 장판", "coefficient": 0, "target": "splash", "radius": 1.0, "zoneSeconds": 3, "zoneDps": 1.2, "description": "3초 동안 반경 1칸에 초당 120%" },
 
-    { "id": "ice_strong_slow", "name": "강한 둔화", "coefficient": 2.0, "description": "둔화 효과 2배", "kind": "utility" },
-    { "id": "ice_area_slow", "name": "범위 둔화", "coefficient": 1.0, "description": "범위 안 적 모두 둔화", "kind": "utility", "area": true },
-    { "id": "ice_freeze", "name": "빙결", "coefficient": 1.0, "description": "짧은 정지", "kind": "utility" },
+    { "id": "ice_strong_slow", "name": "강한 둔화", "utility": "slow", "utilityScale": 2.0, "description": "둔화 효과 2배" },
+    { "id": "ice_area_slow", "name": "범위 둔화", "target": "splash", "radius": 1.5, "utility": "slow", "utilityScale": 1.0, "description": "반경 1.5칸 둔화" },
+    { "id": "ice_freeze", "name": "빙결", "freezeSeconds": 1.0, "description": "1초 정지 (보스 면역)" },
 
-    { "id": "breaker_strong_break", "name": "강한 방깎", "coefficient": 2.0, "description": "방깎 효과 2배", "kind": "utility" },
-    { "id": "breaker_area_break", "name": "범위 방깎", "coefficient": 1.0, "description": "범위 안 적 모두 방깎", "kind": "utility", "area": true },
-    { "id": "breaker_vulnerable", "name": "받는 피해 증가", "coefficient": 1.5, "description": "초안: 방깎 1.5배 (받는 피해 증가는 추후)", "kind": "utility" },
+    { "id": "breaker_strong_break", "name": "강한 방깎", "utility": "armorBreak", "utilityScale": 2.0, "description": "방깎 효과 2배" },
+    { "id": "breaker_area_break", "name": "범위 방깎", "target": "splash", "radius": 1.5, "utility": "armorBreak", "description": "반경 1.5칸 방깎" },
+    { "id": "breaker_vulnerable", "name": "받는 피해 증가", "utility": "vulnerable", "description": "3초 동안 받는 피해 +15% × 공격력 비율" },
 
-    { "id": "lightning_chain", "name": "연쇄 번개", "coefficient": 2.0, "description": "최대 4명에게 튕김", "area": true },
-    { "id": "lightning_stun_bolt", "name": "낙뢰 기절", "coefficient": 3.0, "description": "피해와 기절", "kind": "utility" },
-    { "id": "lightning_overcharge", "name": "충전 폭발", "coefficient": 4.0, "description": "범위 폭발", "area": true },
+    { "id": "lightning_chain", "name": "연쇄 번개", "coefficient": 2.0, "target": "chain", "chainCount": 5, "description": "5마리에게 200%" },
+    { "id": "lightning_stun_bolt", "name": "낙뢰 기절", "coefficient": 2.5, "freezeSeconds": 1.0, "description": "250% + 1초 기절" },
+    { "id": "lightning_overcharge", "name": "충전 폭발", "coefficient": 3.0, "target": "splash", "radius": 1.5, "description": "반경 1.5칸 300%" },
 
-    { "id": "cannon_percent_hp", "name": "체력 비례 피해", "coefficient": 4.0, "description": "초안: 큰 피해 (최대 체력 비례는 추후)" },
-    { "id": "cannon_giant_shell", "name": "거대 포탄", "coefficient": 6.0, "description": "큰 단일 피해" },
-    { "id": "cannon_boss_bonus", "name": "보스 추가 피해", "coefficient": 3.0, "description": "보스에게 추가 피해" },
+    { "id": "cannon_percent_hp", "name": "체력 비례 피해", "coefficient": 1.0, "percentMaxHp": 0.05, "description": "100% + 최대 체력 5% × 공격력 비율" },
+    { "id": "cannon_giant_shell", "name": "거대 포탄", "coefficient": 5.0, "description": "500% 한 발" },
+    { "id": "cannon_boss_bonus", "name": "보스 추가 피해", "coefficient": 3.0, "bossMultiplier": 3.0, "description": "300%, 보스에게 3배" },
 
-    { "id": "unique_marksman", "name": "천공의 화살", "coefficient": 6.0, "description": "초안" },
-    { "id": "unique_ice_dragon", "name": "빙룡의 숨결", "coefficient": 3.0, "description": "초안: 범위 둔화 + 피해", "kind": "utility", "area": true },
-    { "id": "unique_sword_saint", "name": "일섬", "coefficient": 10.0, "description": "초안: 히어로 고정 스킬" }
+    { "id": "marksman_arrow_rain", "name": "화살비", "coefficient": 2.0, "target": "splash", "radius": 2.0, "description": "반경 2칸 200%" },
+    { "id": "marksman_piercing_strike", "name": "꿰뚫는 일격", "coefficient": 5.0, "target": "side", "description": "길 한 변 전체 500%" },
+    { "id": "marksman_rapid_fire", "name": "연속 사격", "coefficient": 2.0, "hits": 6, "description": "대상에게 200% 6발" },
+
+    { "id": "archmage_meteor", "name": "메테오", "coefficient": 5.0, "target": "splash", "radius": 2.0, "description": "반경 2칸 500%" },
+    { "id": "archmage_storm", "name": "번개 폭풍", "coefficient": 2.5, "target": "chain", "chainCount": 10, "freezeSeconds": 0.3, "description": "10마리에게 250% + 짧은 기절" },
+    { "id": "archmage_arcane_burst", "name": "비전 폭발", "coefficient": 3.0, "target": "splash", "radius": 1.5, "ignoreArmor": true, "description": "반경 1.5칸 300%, 방어력 무시" },
+
+    { "id": "siege_focus_fire", "name": "집중 포격", "coefficient": 4.0, "hits": 3, "description": "대상에게 400% 3발" },
+    { "id": "siege_ap_shell", "name": "철갑탄", "coefficient": 8.0, "ignoreArmor": true, "bossMultiplier": 1.5, "description": "800% 방어력 무시, 보스 1.5배" },
+    { "id": "siege_quake_shell", "name": "지진탄", "coefficient": 3.0, "target": "splash", "radius": 1.5, "freezeSeconds": 0.5, "description": "반경 1.5칸 300% + 0.5초 기절" },
+
+    { "id": "dragon_blizzard", "name": "눈보라", "coefficient": 0, "target": "splash", "radius": 1.5, "zoneSeconds": 4, "zoneDps": 0.8, "utility": "slow", "utilityScale": 1.5, "description": "4초 장판 초당 80% + 강한 둔화" },
+    { "id": "dragon_ice_prison", "name": "얼음 감옥", "target": "splash", "radius": 1.5, "freezeSeconds": 1.5, "description": "반경 1.5칸 1.5초 빙결" },
+    { "id": "dragon_frost_breath", "name": "서리 숨결", "coefficient": 3.0, "target": "side", "utility": "slow", "description": "길 한 변 300% + 둔화" },
+
+    { "id": "chrono_time_stop", "name": "시간 정지", "coefficient": 0, "target": "splash", "radius": 2.0, "freezeSeconds": 2.0, "description": "반경 2칸 2초 정지" },
+    { "id": "chrono_rewind", "name": "되감기", "coefficient": 1.0, "target": "splash", "radius": 1.5, "knockback": 3.0, "description": "반경 1.5칸 몹을 길 뒤로 3칸" },
+    { "id": "chrono_haste", "name": "가속", "coefficient": 0, "target": "allies", "radius": 1.5, "haste": 0.3, "hasteSeconds": 5, "description": "주변 1.5칸 타워 5초간 공속 +30%" },
+
+    { "id": "hero_sword_saint", "name": "일섬", "coefficient": 8.0, "target": "side", "description": "길 한 변 위의 모든 적에게 800%" },
+    { "id": "hero_great_sage", "name": "대격변", "coefficient": 4.0, "target": "global", "utility": "slow", "utilityScale": 1.0, "description": "필드 전체 400% + 둔화" },
+    { "id": "hero_frost_flame", "name": "절대영도", "coefficient": 0, "target": "global", "freezeSeconds": 1.5, "utility": "armorBreak", "utilityScale": 2.0, "description": "필드 전체 1.5초 빙결 + 방깎" }
   ],
   "towers": [
     { "id": "archer", "name": "궁수", "role": "singleDps", "attackType": "pierce", "attackStyle": "single",
-      "baseAttackSpeed": 1.25, "maxMana": 10,
+      "attackMultiplier": 1.0, "baseAttackSpeed": 1.25, "range": 3, "maxMana": 10, "look": "초록 망토의 궁수",
       "skills": ["archer_triple_shot", "archer_pierce_arrow", "archer_weak_point"] },
-    { "id": "mage", "name": "마법사", "role": "areaDps", "attackType": "magic", "attackStyle": "area",
-      "baseAttackSpeed": 0.8, "maxMana": 15,
+    { "id": "mage", "name": "마법사", "role": "areaDps", "attackType": "magic", "attackStyle": "area", "splashRadius": 1.0,
+      "attackMultiplier": 0.7, "baseAttackSpeed": 0.8, "range": 3, "maxMana": 15, "look": "붉은 로브의 마법사",
       "skills": ["mage_explosion", "mage_meteor", "mage_fire_field"] },
-    { "id": "ice", "name": "얼음술사", "role": "slow", "attackType": "pierce", "attackStyle": "single",
-      "baseAttackSpeed": 1.0, "maxMana": 12,
+    { "id": "ice", "name": "얼음술사", "role": "slow", "attackType": "pierce", "attackStyle": "single", "utility": "slow",
+      "attackMultiplier": 0.6, "baseAttackSpeed": 1.0, "range": 3, "maxMana": 12, "look": "하늘색 지팡이의 술사",
       "skills": ["ice_strong_slow", "ice_area_slow", "ice_freeze"] },
-    { "id": "breaker", "name": "파괴자", "role": "armorBreak", "attackType": "siege", "attackStyle": "single",
-      "baseAttackSpeed": 0.9, "maxMana": 12,
+    { "id": "breaker", "name": "파괴자", "role": "armorBreak", "attackType": "siege", "attackStyle": "single", "utility": "armorBreak",
+      "attackMultiplier": 0.7, "baseAttackSpeed": 0.9, "range": 2, "maxMana": 12, "look": "큰 망치를 든 전사",
       "skills": ["breaker_strong_break", "breaker_area_break", "breaker_vulnerable"] },
-    { "id": "lightning", "name": "번개술사", "role": "areaStun", "attackType": "magic", "attackStyle": "area",
-      "baseAttackSpeed": 0.9, "maxMana": 15,
+    { "id": "lightning", "name": "번개술사", "role": "areaStun", "attackType": "magic", "attackStyle": "chain", "chainCount": 3, "utility": "stun",
+      "attackMultiplier": 0.6, "baseAttackSpeed": 0.9, "range": 3, "maxMana": 15, "look": "노란 번개를 두른 술사",
       "skills": ["lightning_chain", "lightning_stun_bolt", "lightning_overcharge"] },
     { "id": "cannon", "name": "대포", "role": "bossDps", "attackType": "siege", "attackStyle": "single",
-      "baseAttackSpeed": 0.6, "maxMana": 20,
+      "attackMultiplier": 2.2, "baseAttackSpeed": 0.6, "range": 4, "maxMana": 20, "look": "청동 대포",
       "skills": ["cannon_percent_hp", "cannon_giant_shell", "cannon_boss_bonus"] },
 
-    { "id": "marksman", "name": "명궁", "role": "singleDps", "attackType": "pierce", "attackStyle": "single",
-      "baseAttackSpeed": 1.4, "maxMana": 10, "tiers": ["legend"],
-      "skills": ["unique_marksman"] },
-    { "id": "ice_dragon", "name": "빙룡", "role": "slow", "attackType": "magic", "attackStyle": "area",
-      "baseAttackSpeed": 1.0, "maxMana": 12, "tiers": ["hidden"],
-      "skills": ["unique_ice_dragon"] },
-    { "id": "sword_saint", "name": "검성", "role": "special", "attackType": "chaos", "attackStyle": "single",
-      "baseAttackSpeed": 1.5, "maxMana": 15, "tiers": ["hero"],
-      "skills": ["unique_sword_saint"] }
+    { "id": "marksman", "name": "명궁", "role": "singleDps", "attackType": "pierce", "attackStyle": "single", "tiers": ["legend"],
+      "attackMultiplier": 1.0, "baseAttackSpeed": 2.0, "range": 3.5, "maxMana": 12, "look": "황금 장궁의 명사수",
+      "skills": ["marksman_arrow_rain", "marksman_piercing_strike", "marksman_rapid_fire"] },
+    { "id": "archmage", "name": "대마도사", "role": "areaDps", "attackType": "magic", "attackStyle": "area", "splashRadius": 1.5, "tiers": ["legend"],
+      "attackMultiplier": 0.8, "baseAttackSpeed": 0.8, "range": 3.5, "maxMana": 15, "look": "별무늬 로브의 대마도사",
+      "skills": ["archmage_meteor", "archmage_storm", "archmage_arcane_burst"] },
+    { "id": "siege_cannon", "name": "공성 거포", "role": "bossDps", "attackType": "siege", "attackStyle": "single", "tiers": ["legend"],
+      "attackMultiplier": 4.0, "baseAttackSpeed": 0.5, "range": 4.5, "maxMana": 15, "look": "바퀴 달린 거대 포",
+      "skills": ["siege_focus_fire", "siege_ap_shell", "siege_quake_shell"] },
+
+    { "id": "ice_dragon", "name": "빙룡", "role": "slow", "attackType": "pierce", "attackStyle": "area", "splashRadius": 1.0, "tiers": ["hidden"],
+      "utility": "slow", "utilityCapBonus": 0.1,
+      "attackMultiplier": 0.8, "baseAttackSpeed": 1.0, "range": 3.5, "maxMana": 12, "look": "푸른 얼음 비늘의 작은 용",
+      "skills": ["dragon_blizzard", "dragon_ice_prison", "dragon_frost_breath"] },
+    { "id": "chronomancer", "name": "시간술사", "role": "control", "attackType": "chaos", "attackStyle": "single", "tiers": ["hidden"],
+      "utility": "stun",
+      "attackMultiplier": 0.5, "baseAttackSpeed": 1.0, "range": 3.5, "maxMana": 10, "look": "모래시계를 든 은발 술사",
+      "skills": ["chrono_time_stop", "chrono_rewind", "chrono_haste"] },
+
+    { "id": "sword_saint", "name": "검성", "role": "special", "attackType": "chaos", "attackStyle": "single", "tiers": ["hero"],
+      "attackMultiplier": 1.0, "baseAttackSpeed": 1.5, "range": 3.5, "maxMana": 15, "look": "흰 도포의 검객",
+      "skills": ["hero_sword_saint"] },
+    { "id": "great_sage", "name": "대현자", "role": "areaDps", "attackType": "magic", "attackStyle": "area", "splashRadius": 1.5, "tiers": ["hero"],
+      "attackMultiplier": 0.8, "baseAttackSpeed": 0.8, "range": 3.5, "maxMana": 20, "look": "빛나는 책을 든 노현자",
+      "skills": ["hero_great_sage"] },
+    { "id": "frost_flame_lord", "name": "빙염의 군주", "role": "slow", "attackType": "pierce", "attackStyle": "area", "splashRadius": 1.0, "tiers": ["hero"],
+      "utility": "slow", "utilityCapBonus": 0.1,
+      "attackMultiplier": 0.8, "baseAttackSpeed": 1.0, "range": 3.5, "maxMana": 20, "look": "얼음과 불꽃을 두른 군주",
+      "skills": ["hero_frost_flame"] }
   ],
   "recipes": [
-    { "id": "r_marksman", "result": "marksman",
-      "ingredients": [
-        { "tower": "archer", "tier": "rare" },
-        { "tower": "archer", "tier": "rare" },
-        { "tower": "mage", "tier": "rare" }
-      ] },
-    { "id": "r_ice_dragon", "result": "ice_dragon",
-      "ingredients": [
-        { "tower": "ice", "tier": "rare" },
-        { "tower": "breaker", "tier": "rare" },
-        { "tower": "ice", "tier": "special" }
-      ] },
-    { "id": "r_sword_saint", "result": "sword_saint",
-      "ingredients": [
-        { "tower": "marksman", "tier": "legend" },
-        { "tower": "breaker", "tier": "rare" },
-        { "tower": "lightning", "tier": "special" }
-      ] }
+    { "id": "r_marksman", "result": "marksman", "ingredients": [
+        { "tower": "archer", "tier": "rare" }, { "tower": "archer", "tier": "rare" }, { "tower": "ice", "tier": "rare" } ] },
+    { "id": "r_archmage", "result": "archmage", "ingredients": [
+        { "tower": "mage", "tier": "rare" }, { "tower": "mage", "tier": "rare" }, { "tower": "lightning", "tier": "rare" } ] },
+    { "id": "r_siege_cannon", "result": "siege_cannon", "ingredients": [
+        { "tower": "cannon", "tier": "rare" }, { "tower": "cannon", "tier": "rare" }, { "tower": "breaker", "tier": "rare" } ] },
+    { "id": "r_ice_dragon", "result": "ice_dragon", "ingredients": [
+        { "tower": "ice", "tier": "rare" }, { "tower": "breaker", "tier": "rare" }, { "tower": "ice", "tier": "special" } ] },
+    { "id": "r_chronomancer", "result": "chronomancer", "ingredients": [
+        { "tower": "lightning", "tier": "rare" }, { "tower": "mage", "tier": "rare" }, { "tower": "archer", "tier": "special" } ] },
+    { "id": "r_sword_saint", "result": "sword_saint", "ingredients": [
+        { "tower": "marksman", "tier": "legend" }, { "tower": "breaker", "tier": "rare" }, { "tower": "lightning", "tier": "special" } ] },
+    { "id": "r_great_sage", "result": "great_sage", "ingredients": [
+        { "tower": "archmage", "tier": "legend" }, { "tower": "ice", "tier": "rare" }, { "tower": "mage", "tier": "special" } ] },
+    { "id": "r_frost_flame_lord", "result": "frost_flame_lord", "ingredients": [
+        { "tower": "ice_dragon", "tier": "hidden" }, { "tower": "cannon", "tier": "rare" }, { "tower": "archer", "tier": "rare" } ] }
   ]
 }

@@ -40,6 +40,11 @@ class RoundRules {
   double monsterArmor(int round) =>
       config.baseArmor * pow(config.armorGrowth, max(round, 1) - 1).toDouble();
 
+  /// 보스 HP 배율 = bossHpMultiplier × bossHpGrowth^(보스 번째-1)
+  double bossHpMultiplier(int round) =>
+      config.bossHpMultiplier *
+      pow(config.bossHpGrowth, max(round ~/ config.bossEvery, 1) - 1).toDouble();
+
   /// 라운드 [round] 에 나올 몬스터 목록 (나오는 순서대로).
   ///
   /// 보스 라운드는 보스 1마리만. 일반 라운드는 [Economy.normalMobCount] 마리이고,
@@ -51,7 +56,7 @@ class RoundRules {
       return [
         SpawnSpec(
           kind: MonsterKind.boss,
-          maxHp: hp * config.bossHpMultiplier,
+          maxHp: hp * bossHpMultiplier(round),
           armor: armor * 2,
           armorType: armorType,
           fieldWeight: config.bossFieldWeight,
