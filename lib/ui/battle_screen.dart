@@ -13,6 +13,7 @@ import '../logic/roll_mode.dart';
 import '../logic/round_runner.dart';
 import '../logic/tier.dart';
 import '../logic/utility.dart';
+import 'codex_screen.dart';
 import 'palette.dart';
 
 /// 밸런스 JSON 은 한 번만 읽는다.
@@ -86,7 +87,22 @@ class _BattleState extends State<_Battle> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('굴림 모드: ${game.state.mode.label}')),
+      appBar: AppBar(
+        title: Text('굴림 모드: ${game.state.mode.label}'),
+        actions: [
+          IconButton(
+            tooltip: '도감',
+            icon: const Icon(Icons.menu_book),
+            onPressed: () async {
+              game.pauseEngine();
+              await Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => CodexScreen(data: game.state.data),
+              ));
+              if (!game.state.rounds.isOver) game.resumeEngine();
+            },
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: [

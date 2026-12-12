@@ -14,11 +14,12 @@ class RoundConfig {
     this.countdownResetEvery = 10,
     this.bossEvery = 10,
     this.bossFieldWeight = 10,
-    this.baseHp = 50,
-    this.hpGrowth = 1.07,
+    this.baseHp = 40,
+    this.hpGrowth = 1.12,
     this.baseArmor = 5,
     this.armorGrowth = 1.05,
     this.bossHpMultiplier = 10,
+    this.bossHpGrowth = 1.5,
     this.fastHpMultiplier = 0.7,
     this.armoredHpMultiplier = 1.2,
     this.armoredArmorMultiplier = 4,
@@ -41,6 +42,9 @@ class RoundConfig {
   final double baseArmor;
   final double armorGrowth;
   final double bossHpMultiplier;
+
+  /// 보스가 나올 때마다 보스 HP 배율에 곱한다 (10R 10배, 20R 15배, 30R 22.5배 ...).
+  final double bossHpGrowth;
   final double fastHpMultiplier;
   final double armoredHpMultiplier;
   final double armoredArmorMultiplier;
@@ -64,6 +68,7 @@ class RoundConfig {
       baseArmor: n('baseArmor', d.baseArmor),
       armorGrowth: n('armorGrowth', d.armorGrowth),
       bossHpMultiplier: n('bossHpMultiplier', d.bossHpMultiplier),
+      bossHpGrowth: n('bossHpGrowth', d.bossHpGrowth),
       fastHpMultiplier: n('fastHpMultiplier', d.fastHpMultiplier),
       armoredHpMultiplier: n('armoredHpMultiplier', d.armoredHpMultiplier),
       armoredArmorMultiplier: n('armoredArmorMultiplier', d.armoredArmorMultiplier),

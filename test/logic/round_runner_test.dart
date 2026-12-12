@@ -31,6 +31,7 @@ void main() {
       expect(s.single.kind, MonsterKind.boss);
       expect(s.single.fieldWeight, 10);
       expect(s.single.maxHp, rules.monsterHp(10) * config.bossHpMultiplier);
+      expect(rules.bossHpMultiplier(20), config.bossHpMultiplier * config.bossHpGrowth);
     });
 
     test('몹 수는 경제 표와 같고, 빠른 몹은 5R부터, 방어 몹은 12R부터', () {

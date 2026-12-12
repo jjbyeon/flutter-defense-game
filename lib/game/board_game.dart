@@ -72,6 +72,7 @@ class BoardGame extends FlameGame {
       }
     }
     add(SellZoneComponent());
+    add(ZoneLayer());
   }
 
   @override
@@ -338,7 +339,10 @@ class TowerComponent extends PositionComponent
     final r = RRect.fromRectAndRadius(size.toRect(), Radius.circular(size.x * 0.18));
     canvas.drawRRect(r, _fill);
     canvas.drawRRect(r, _border);
-    _label(size.x * 0.42).render(canvas, tower.def.name.characters.first,
+    final label = tower.tier.isRecipeOnly
+        ? tower.def.name.characters.take(2).toString()
+        : tower.def.name.characters.first;
+    _label(size.x * (label.length > 1 ? 0.3 : 0.42)).render(canvas, label,
         Vector2(size.x / 2, size.y * 0.45), anchor: Anchor.center);
 
     // 마나 바
@@ -408,6 +412,7 @@ class MonsterComponent extends PositionComponent with HasGameReference<BoardGame
     ..color = const Color(0xFF81D4FA)
     ..style = PaintingStyle.stroke
     ..strokeWidth = 2;
+  static final _frozen = Paint()..color = const Color(0x8890CAF9);
   static final _hpBg = Paint()..color = const Color(0xAA000000);
   static final _hp = Paint()..color = const Color(0xFF66BB6A);
 
@@ -433,6 +438,7 @@ class MonsterComponent extends PositionComponent with HasGameReference<BoardGame
     final c = Offset(size.x / 2, size.y / 2);
     canvas.drawCircle(c, size.x / 2, _body);
     if (monster.slow > 0) canvas.drawCircle(c, size.x / 2 + 2, _slowRing);
+    if (monster.isStunned) canvas.drawCircle(c, size.x / 2, _frozen);
     final w = size.x * 1.1;
     final bar = Rect.fromLTWH((size.x - w) / 2, -6, w, 4);
     canvas.drawRect(bar, _hpBg);
@@ -443,17 +449,33 @@ class MonsterComponent extends PositionComponent with HasGameReference<BoardGame
   }
 }
 
-/// 공격 연출: 타워에서 대상까지 짧게 선을 긋는다. 스킬은 굵고 노랗게.
+/// 공격 연출: 타워에서 대상까지 짧게 선을 긋는다. 스킬은 굵고 노랗게, 범위는 원,
+/// 연쇄는 튄 경로, 스킬 이름은 위로 떠오른다.
 class AttackEffect extends Component with HasGameReference<BoardGame> {
-  AttackEffect(this.event) : super(priority: 30);
+  AttackEffect(this.event) : super(priority: 30) {
+    _life = event.isSkill ? 0.6 : 0.08;
+    _total = _life;
+  }
 
   final AttackEvent event;
-  double _life = 0.08;
+  late double _life;
+  late double _total;
 
   late final _paint = Paint()
     ..color = event.isSkill ? const Color(0xFFFFEB3B) : const Color(0xCCFFFFFF)
     ..strokeWidth = event.isSkill ? 4 : 1.5;
   static final _splash = Paint()..color = const Color(0x55FFAB40);
+  static final _chain = Paint()
+    ..color = const Color(0xFFFFF59D)
+    ..strokeWidth = 2;
+  static final _name = TextPaint(
+    style: const TextStyle(
+      color: Color(0xFFFFEB3B),
+      fontSize: 14,
+      fontWeight: FontWeight.bold,
+      shadows: [Shadow(blurRadius: 3)],
+    ),
+  );
 
   @override
   void update(double dt) {
@@ -465,9 +487,47 @@ class AttackEffect extends Component with HasGameReference<BoardGame> {
   void render(Canvas canvas) {
     final from = game.cellCenter(event.from).toOffset();
     final to = game.toScreen(event.to).toOffset();
-    canvas.drawLine(from, to, _paint);
-    if (event.isArea) {
-      canvas.drawCircle(to, game.tileSize * Battle.splashRadius, _splash);
+    final t = 1 - _life / _total; // 0 → 1
+    if (!event.isSkill || t < 0.3) {
+      if (event.chain.length > 1) {
+        canvas.drawLine(from, game.toScreen(event.chain.first).toOffset(), _paint);
+        for (var i = 1; i < event.chain.length; i++) {
+          canvas.drawLine(game.toScreen(event.chain[i - 1]).toOffset(),
+              game.toScreen(event.chain[i]).toOffset(), _chain);
+        }
+      } else {
+        canvas.drawLine(from, to, _paint);
+      }
+      if (event.radius > 0) {
+        canvas.drawCircle(to, game.tileSize * event.radius, _splash);
+      }
+    }
+    if (event.skillName != null) {
+      _name.render(
+        canvas,
+        event.skillName!,
+        Vector2(from.dx, from.dy - game.tileSize * (0.5 + t * 0.5)),
+        anchor: Anchor.center,
+      );
+    }
+  }
+}
+
+/// 장판 표시 (화염 장판, 눈보라).
+class ZoneLayer extends Component with HasGameReference<BoardGame> {
+  ZoneLayer() : super(priority: 5);
+
+  static final _fire = Paint()..color = const Color(0x44FF7043);
+  static final _ice = Paint()..color = const Color(0x4481D4FA);
+
+  @override
+  void render(Canvas canvas) {
+    for (final z in game.state.battle.zones) {
+      canvas.drawCircle(
+        game.toScreen(z.center).toOffset(),
+        game.tileSize * z.radius,
+        z.utility == null ? _fire : _ice,
+      );
     }
   }
 }

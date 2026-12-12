@@ -90,7 +90,7 @@ void main() {
       final ev = battle.update(0.01, {corner: archer}).events;
       if (ev.any((e) => e.isSkill)) {
         skillHits++;
-        expect(before - m.hp, closeTo(20 * 2.5, 1e-6));
+        expect(before - m.hp, closeTo(20 * 2.5 * 3, 1e-6)); // 250% × 3발
       }
       before = m.hp;
     }

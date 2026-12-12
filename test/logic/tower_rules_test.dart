@@ -136,11 +136,11 @@ void main() {
     Tower make(String id, Tier tier, [int cost = 160]) =>
         f.create(data.tower(id), tier, purchaseCost: cost);
 
-    test('전설 명궁 = 희귀함 궁수 2 + 희귀함 마법사 1', () {
+    test('전설 명궁 = 희귀함 궁수 2 + 희귀함 얼음술사 1', () {
       final board = [
         make('archer', Tier.rare),
         make('archer', Tier.rare),
-        make('mage', Tier.rare),
+        make('ice', Tier.rare),
         make('ice', Tier.special, 80),
       ];
       final recipe = data.recipes.firstWhere((r) => r.id == 'r_marksman');
@@ -155,7 +155,7 @@ void main() {
     });
 
     test('재료가 하나라도 모자라면 버튼이 뜨지 않는다', () {
-      final board = [make('archer', Tier.rare), make('mage', Tier.rare)];
+      final board = [make('archer', Tier.rare), make('ice', Tier.rare)];
       expect(RecipeRules.availableRecipes(data.recipes, board), isEmpty);
       final recipe = data.recipes.firstWhere((r) => r.id == 'r_marksman');
       expect(() => RecipeRules.combine(recipe, board, f), throwsStateError);
@@ -165,7 +165,7 @@ void main() {
       final a1 = make('archer', Tier.rare);
       final a2 = make('archer', Tier.rare);
       final a3 = make('archer', Tier.rare);
-      final m = make('mage', Tier.rare);
+      final m = make('ice', Tier.rare);
       final other = make('cannon', Tier.rare);
       final board = [a1, a2, a3, m, other];
       expect(RecipeRules.recipesUsing(other, data.recipes, board), isEmpty);
@@ -197,7 +197,7 @@ void main() {
     test('공격력 비율 = 굴림 × (1+강화)', () {
       final t = factory(10).create(data.tower('ice'), Tier.rare, purchaseCost: 0);
       expect(t.attackRatio(upgradeBonus: 0.2), closeTo(t.roll.attack * 1.2, 1e-9));
-      expect(t.finalAttack(), closeTo(80 * t.roll.attack, 1e-9));
+      expect(t.finalAttack(), closeTo(80 * 0.6 * t.roll.attack, 1e-9)); // 얼음술사 계수 60%
     });
 
     test('궁수 공격 간격 0.8초 (굴림 100%)', () {

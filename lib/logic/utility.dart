@@ -10,7 +10,10 @@ enum UtilityKind {
   armorBreak(label: '방깎', base: 0.15, cap: 0.50, duration: 3.0, bossFactor: 1.0),
 
   /// 기절(번개술사): 확률 5%, 상한 15%, 0.5초, 보스 무효
-  stun(label: '기절', base: 0.05, cap: 0.15, duration: 0.5, bossFactor: 0.0);
+  stun(label: '기절', base: 0.05, cap: 0.15, duration: 0.5, bossFactor: 0.0),
+
+  /// 받는 피해 증가(파괴자 스킬): +15%, 상한 +50%, 3초, 보스 그대로
+  vulnerable(label: '받는 피해 증가', base: 0.15, cap: 0.50, duration: 3.0, bossFactor: 1.0);
 
   const UtilityKind({
     required this.label,
@@ -38,6 +41,7 @@ enum UtilityCurve {
 
 /// 유틸 효과 크기를 계산한다.
 ///
+/// [capBonus] 는 타워별 상한 추가 (빙룡 둔화 +10%).
 /// [attackRatio] 는 타워의 공격력 비율 (최종 공격력 / 등급 기준 공격력).
 /// 예) 굴림 130%, 강화 0 이면 1.3 → 둔화 26%.
 double utilityEffect(
@@ -45,11 +49,13 @@ double utilityEffect(
   required double attackRatio,
   bool isBoss = false,
   UtilityCurve curve = UtilityCurve.linearCapped,
+  double capBonus = 0,
 }) {
   final x = kind.base * max(0.0, attackRatio);
+  final cap = kind.cap + capBonus;
   final effect = switch (curve) {
-    UtilityCurve.linearCapped => min(x, kind.cap),
-    UtilityCurve.asymptotic => kind.cap * x / (x + kind.cap),
+    UtilityCurve.linearCapped => min(x, cap),
+    UtilityCurve.asymptotic => cap * x / (x + cap),
   };
   return isBoss ? effect * kind.bossFactor : effect;
 }
